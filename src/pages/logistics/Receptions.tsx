@@ -31,7 +31,9 @@ import { RequirementFormModal } from '../../components/logistics/RequirementForm
 import { RequirementsInbox } from '../../components/logistics/RequirementsInbox';
 import { unreadMessages } from '../../utils/requirements';
 import { useLiveShipments } from '../../hooks/useLiveShipments';
-import { clockNow, etaLabel, isInTransit, receptionError as receptionCheck, receptionOutcome, receptionWindow, type ReceivedLine } from '../../utils/logisticsDocs';
+import {
+  clockNow, EARLY_RECEPTION_REASON_MAX, earlyReceptionReasonError, etaLabel, isInTransit, receptionAccess, receptionError as receptionCheck, receptionOutcome, type ReceivedLine,
+} from '../../utils/logisticsDocs';
 
 interface ReceivedItem {
   itemId: string;
@@ -92,6 +94,8 @@ export function Receptions() {
   const [selectedDocument, setSelectedDocument] = useState<{ type: 'Envío' | 'Transferencia', data: Shipment | Transfer } | null>(null);
   const [receptionItems, setReceptionItems] = useState<ReceivedItem[]>([]);
   const [generalObservation, setGeneralObservation] = useState('');
+  // Una transferencia se puede recibir antes de su fecha de llegada si se escribe el motivo
+  const [earlyReason, setEarlyReason] = useState('');
   const [isAddingExtra, setIsAddingExtra] = useState(false);
   const [extraItemSearch, setExtraItemSearch] = useState('');
   const [receptionError, setReceptionError] = useState<string | null>(null);
@@ -142,9 +146,10 @@ export function Receptions() {
   };
 
   const handleOpenReception = (doc: any, nextMode: TicketMode) => {
-    // Recepcionar solo se abre cuando ya llegó la fecha (o Logística la habilitó); antes, el ticket solo se ve
-    const open = nextMode === 'receive' && receptionWindow(timingOf(doc), clockNow()).open;
+    // Recepcionar solo se abre cuando ya llegó la fecha (o se habilitó); antes, el ticket solo se ve. Una transferencia también se abre antes, pidiendo el motivo
+    const open = nextMode === 'receive' && receptionAccess(doc.docType, timingOf(doc), clockNow()).open;
     setMode(open ? 'receive' : 'view');
+    setEarlyReason('');
     setSelectedDocument({ type: doc.docType, data: doc });
     
     // Initialize reception items from document items
@@ -211,8 +216,12 @@ export function Receptions() {
   /** Antes de pedir la confirmación se revisa que se pueda: ya llegó la fecha y las cantidades son válidas. La base lo vuelve a comprobar. */
   const askConfirmation = () => {
     if (!selectedDocument || saving || mode !== 'receive') return;
-    const gate = receptionWindow(timingOf(selectedDocument.data), clockNow());
+    const gate = receptionAccess(selectedDocument.type, timingOf(selectedDocument.data), clockNow());
     if (!gate.open) { setReceptionError(gate.reason ?? 'Todavía no se puede recibir este documento.'); return; }
+    if (gate.early) {
+      const reasonProblem = earlyReceptionReasonError(earlyReason);
+      if (reasonProblem) { setReceptionError(reasonProblem); return; }
+    }
     const invalid = receptionCheck(selectedDocument.data.status, receivedLines(), items.map(i => i.id));
     if (invalid) { setReceptionError(invalid); return; }
     setReceptionError(null);
@@ -229,6 +238,9 @@ export function Receptions() {
       ? `y se registrarán ${outcome.incidents.length} diferencia${outcome.incidents.length === 1 ? '' : 's'} (faltantes, dañados o extras)`
       : 'sin diferencias';
     return `Va a confirmar la recepción de ${selectedDocument.type.toLowerCase()} ${selectedDocument.data.id} en ${dest}: se cargarán al stock ${units} unidad${units === 1 ? '' : 'es'} de ${outcome.stockIn.length} artículo${outcome.stockIn.length === 1 ? '' : 's'}, ${diffs}. `
+      + (receptionAccess(selectedDocument.type, timingOf(selectedDocument.data), clockNow()).early
+        ? 'Es una recepción anticipada (antes de la fecha de llegada): el motivo que escribió queda guardado con su nombre y la hora, y se avisa a la sede que la mandó. '
+        : '')
       + 'Esta acción no se puede deshacer: el stock se carga de inmediato y, si algo quedó mal, solo se corrige con un ajuste de stock con su motivo.';
   };
 
@@ -236,6 +248,7 @@ export function Receptions() {
     if (!selectedDocument || saving || mode !== 'receive') return;
 
     // La base suma lo recibido al stock del destino, anota las incidencias y deja el documento recibido, todo o nada
+    const anticipated = receptionAccess(selectedDocument.type, timingOf(selectedDocument.data), clockNow()).early;
     setSaving(true);
     const result = await confirmReception({
       docId: selectedDocument.data.id,
@@ -246,7 +259,8 @@ export function Receptions() {
         status: ri.status,
         observation: ri.observation
       })),
-      generalObservation
+      generalObservation,
+      earlyReason: anticipated ? earlyReason.trim() : undefined,
     });
     setSaving(false);
     if (!result.ok) { setReceptionError(result.error ?? 'No se pudo confirmar la recepción.'); return; }
@@ -265,8 +279,10 @@ export function Receptions() {
         ...[...new Set(docIncidents.map(i => i.itemId))].filter(id => !selectedDocument.data.items.some(it => it.itemId === id)).map(id => ({ itemId: id, expected: 0 })),
       ]
     : [];
-  const ticketWindow = selectedDocument ? receptionWindow(timingOf(selectedDocument.data), clockNow()) : null;
-  const closedInfo = (selectedDocument?.data ?? {}) as { receivedBy?: string; receptionDate?: string; receptionObservation?: string };
+  const ticketWindow = selectedDocument ? receptionAccess(selectedDocument.type, timingOf(selectedDocument.data), clockNow()) : null;
+  // Al recibir: ¿antes de la fecha de llegada? (una transferencia; pide el motivo)
+  const receiveAccess = selectedDocument && !ticketReadOnly ? receptionAccess(selectedDocument.type, timingOf(selectedDocument.data), clockNow()) : null;
+  const closedInfo = (selectedDocument?.data ?? {}) as { receivedBy?: string; receptionDate?: string; receptionObservation?: string; earlyReceptionReason?: string };
 
   if (isGlobalView) {
     return (
@@ -405,7 +421,7 @@ export function Receptions() {
                     methodDisplay = sm.name;
                   }
                 }
-                const gate = receptionWindow(timingOf(doc), clockNow());
+                const gate = receptionAccess(doc.docType, timingOf(doc), clockNow());
                 const ready = gate.open;
 
                 return (
@@ -439,14 +455,14 @@ export function Receptions() {
                           Ver ticket
                         </Button>
                         {['En tránsito', 'Listo para recepción'].includes(doc.status) && can(receiveCapability(doc.docType)) && (
-                          <div title={!ready ? (gate.reason ?? 'Documento no habilitado para recepción') : ''}>
-                            <Button 
-                              variant="primary" 
-                              size="sm" 
+                          <div title={!ready ? (gate.reason ?? 'Documento no habilitado para recepción') : gate.early ? (gate.reason ?? '') : ''}>
+                            <Button
+                              variant={gate.early ? 'outline' : 'primary'}
+                              size="sm"
                               onClick={() => handleOpenReception(doc, 'receive')}
                               disabled={!ready}
                             >
-                              Recepcionar
+                              {gate.early ? 'Recibir antes de la fecha' : 'Recepcionar'}
                             </Button>
                           </div>
                         )}
@@ -497,11 +513,18 @@ export function Receptions() {
                   <div>
                     <p className="font-medium">Solo vista: desde aquí no se puede cambiar nada.</p>
                     {!docClosed && ticketWindow && !ticketWindow.open && <p className="mt-1 text-xs">{ticketWindow.reason}</p>}
-                    {!docClosed && ticketWindow?.open && <p className="mt-1 text-xs">Ya se puede recibir: use el botón «Recepcionar» de la lista.</p>}
+                    {!docClosed && ticketWindow?.open && (
+                      <p className="mt-1 text-xs">
+                        {ticketWindow.early
+                          ? 'Todavía no llegó la fecha, pero puede recibirla antes si escribe el motivo: use el botón «Recibir antes de la fecha» de la lista.'
+                          : 'Ya se puede recibir: use el botón «Recepcionar» de la lista.'}
+                      </p>
+                    )}
                     {docClosed && (
                       <p className="mt-1 text-xs">
                         Recepción registrada{closedInfo.receivedBy ? ` por ${closedInfo.receivedBy}` : ''}{closedInfo.receptionDate ? ` el ${new Date(closedInfo.receptionDate).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}.
                         {closedInfo.receptionObservation ? ` Observación: ${closedInfo.receptionObservation}` : ''}
+                        {closedInfo.earlyReceptionReason ? ` Se recibió antes de la fecha de llegada. Motivo: ${closedInfo.earlyReceptionReason}` : ''}
                       </p>
                     )}
                   </div>
@@ -510,6 +533,22 @@ export function Receptions() {
                 <div className="flex gap-3 items-start rounded-xl border border-warning-text/20 bg-warning-tint/50 p-4 text-sm text-warning-text" role="status">
                   <AlertCircle size={18} className="shrink-0 mt-0.5" />
                   <p>Revise bien lo recibido antes de confirmar: al confirmar se carga el stock de inmediato y <span className="font-semibold">no se puede deshacer</span>.</p>
+                </div>
+              )}
+              {receiveAccess?.early && (
+                <div className="rounded-xl border border-info-text/20 bg-info-tint/40 p-4 text-sm text-info-text space-y-2">
+                  <p className="font-medium">Recepción anticipada: todavía no llegó la fecha de llegada.</p>
+                  <p className="text-xs">{receiveAccess.reason} El motivo queda guardado con su nombre y la hora, y se avisa a la sede que la mandó.</p>
+                  <label className="block text-xs font-semibold text-text-primary" htmlFor="early-reason">Motivo de la recepción anticipada <span className="text-danger-text">*</span></label>
+                  <textarea
+                    id="early-reason"
+                    value={earlyReason}
+                    onChange={(e) => { setEarlyReason(e.target.value); setReceptionError(null); }}
+                    maxLength={EARLY_RECEPTION_REASON_MAX}
+                    placeholder="Por ejemplo: la caja llegó hoy con el viajero."
+                    className="w-full h-20 bg-surface border border-border-soft rounded-xl p-3 text-sm text-text-primary focus:border-primary-accent focus:ring-1 focus:ring-primary-accent transition-all resize-none"
+                  />
+                  <p className="text-[11px] text-text-muted">{earlyReason.trim().length} de {EARLY_RECEPTION_REASON_MAX} letras (mínimo 5).</p>
                 </div>
               )}
 

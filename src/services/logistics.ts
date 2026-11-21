@@ -15,7 +15,7 @@ import {
 } from '../utils/inventory';
 import { locationSaleError, shipmentRouteError, transferRouteError, type StockLocation } from '../utils/logisticsRoutes';
 import {
-  boxesProgressError, clockNow, courierError, detailError, isPreDispatch, methodError, PRE_DISPATCH_STATUSES, receptionError, receptionWindow, shipmentContentError, shipmentPatchError,
+  boxesProgressError, clockNow, courierError, detailError, EARLY_RECEPTION_REASON_MESSAGE, earlyReceptionReasonError, isPreDispatch, methodError, PRE_DISPATCH_STATUSES, receptionAccess, receptionError, shipmentContentError, shipmentPatchError,
   shipmentStageError, shipmentStaleError, shipmentTransitionError, transferCancelError, transferRequestError, transferDispatchError, transferTransitionError, type ClockParts, type ReceivedLine,
 } from '../utils/logisticsDocs';
 import { nextSequentialId } from '../utils/ids';
@@ -54,7 +54,7 @@ export interface LogisticsRepository {
   createTransfer(payload: Record<string, unknown>): Promise<RepoResult<string>>;
   editTransfer(id: string, payload: Record<string, unknown>): Promise<RepoResult<null>>;
   changeTransferStatus(id: string, status: string, observation?: string): Promise<RepoResult<null>>;
-  confirmReception(kind: 'Envío' | 'Transferencia', docId: string, lines: { articulo_id: string; cantidad: number; estado: string; observacion?: string }[], observation?: string): Promise<RepoResult<null>>;
+  confirmReception(kind: 'Envío' | 'Transferencia', docId: string, lines: { articulo_id: string; cantidad: number; estado: string; observacion?: string }[], observation?: string, earlyReason?: string): Promise<RepoResult<null>>;
 
   insertCourier(courier: Courier): Promise<RepoResult<Courier>>;
   updateCourier(courier: Courier): Promise<RepoResult<Courier>>;
@@ -314,20 +314,29 @@ export async function changeTransferStatus(repo: LogisticsRepository, ctx: Logis
 
 // ------------------------------------------------------------------------------------------------------------------ Recepción
 
-export interface ReceptionInput { docId: string; docType: 'Envío' | 'Transferencia'; receivedItems: ReceivedLine[]; generalObservation?: string }
+/** `earlyReason`: solo para una transferencia que se recibe antes de su fecha de llegada (obligatorio en ese caso; si ya llegó la fecha, no se manda ni se guarda). */
+export interface ReceptionInput { docId: string; docType: 'Envío' | 'Transferencia'; receivedItems: ReceivedLine[]; generalObservation?: string; earlyReason?: string }
 
 export async function confirmReception(repo: LogisticsRepository, ctx: LogisticsContext, input: ReceptionInput): Promise<LogisticsResult> {
   const doc = input.docType === 'Envío' ? ctx.shipments.find(s => s.id === input.docId) : ctx.transfers.find(t => t.id === input.docId);
   if (!doc) return fail('No se encontró el documento a recepcionar.');
   const invalid = receptionError(doc.status, input.receivedItems, itemIds(ctx));
   if (invalid) return fail(invalid);
-  // Antes de la fecha (y hora) estimada de llegada el documento solo se ve: no se llama a la base (que también lo rechaza)
-  const window = receptionWindow(doc, ctx.now ?? clockNow());
-  if (!window.open) return fail(window.reason ?? 'Todavía no se puede recibir este documento.');
+  // Antes de la fecha (y hora) de llegada un envío solo se ve; una transferencia se puede recibir si se escribe el motivo. No se llama a la base (que también lo rechaza)
+  const access = receptionAccess(input.docType, doc, ctx.now ?? clockNow());
+  if (!access.open) return fail(access.reason ?? 'Todavía no se puede recibir este documento.');
+  let earlyReason: string | undefined;
+  if (access.early) {
+    if (!(input.earlyReason ?? '').trim()) return fail(access.reason ?? EARLY_RECEPTION_REASON_MESSAGE);
+    const reasonProblem = earlyReceptionReasonError(input.earlyReason);
+    if (reasonProblem) return fail(reasonProblem);
+    earlyReason = input.earlyReason!.trim();
+  }
   const res = await repo.confirmReception(
     input.docType, input.docId,
     input.receivedItems.map(r => ({ articulo_id: r.itemId, cantidad: r.quantity, estado: r.status, observacion: r.observation })),
     input.generalObservation,
+    earlyReason,
   );
   return res.ok ? done('both') : fail(res.error ?? 'No se pudo confirmar la recepción.');
 }

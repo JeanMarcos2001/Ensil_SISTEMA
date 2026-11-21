@@ -265,14 +265,14 @@ export function Stock() {
                           { label: 'Ver detalle', onClick: () => handleOpenDetail(row) },
                           { label: 'Registrar ingreso', hidden: !can('log-stock:entry'), onClick: () => handleOpenNewEntry(row) },
                           { label: 'Ajustar stock', hidden: !can('log-ajustes:create'), onClick: () => handleOpenAdjust(row) },
-                          { label: 'Transferir', hidden: !can('log-transfer:create'), onClick: () => { window.location.href = '/logistics/transfers'; } },
+                          { label: 'Transferir', hidden: !can('log-transfer:create'), onClick: () => navigate('/logistica/transferencias') },
                           ...(item?.isPackage && can('log-stock:pack') ? [
                             { label: 'Empaquetar kit', onClick: () => handleOpenPack(row) }
                           ] : []),
                           ...(item?.isPackage && can('log-stock:unpack') ? [
                             { label: 'Desempaquetar kit', onClick: () => handleOpenUnpack(row) }
                           ] : []),
-                          { label: 'Ver en Kardex', hidden: !can('log-kardex:view'), onClick: () => { window.location.href = '/logistics/kardex'; } },
+                          { label: 'Ver en Kardex', hidden: !can('log-kardex:view'), onClick: () => navigate(`/logistica/kardex?material=${encodeURIComponent(item?.name ?? '')}`) },
                         ]} 
                       />
                     </td>

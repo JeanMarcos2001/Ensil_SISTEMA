@@ -58,7 +58,6 @@ export interface FunctionalityDef { id: string; name: string; module: string; ca
 
 export const CATALOG_MODULES: { id: string; name: string }[] = [
   { id: 'mod-dashboard', name: 'Dashboard' },
-  { id: 'mod-mensajeria', name: 'Mensajería' },
   { id: 'mod-operacion', name: 'Operación' },
   { id: 'mod-logistica', name: 'Logística' },
   { id: 'mod-psico', name: 'Psicopedagogía' },
@@ -82,6 +81,7 @@ export const ENTITIES: Record<string, string> = {
   leadSource: 'Origen de lead', contractTemplate: 'Plantilla de contrato', notification: 'Aviso', audit: 'Auditoría',
   courier: 'Courier', shippingMethod: 'Método de envío',
   requirement: 'Requerimiento de una sede', requirementMessage: 'Mensaje de un requerimiento',
+  noticeRetention: 'Limpieza de avisos',
 };
 
 export type Recipient = { capability: string; where: RecipientWhere } | { person: 'requester' | 'emitter' };
@@ -110,6 +110,8 @@ export const EVENTS: EventDef[] = [
   { id: 'transfer_dispatched', label: 'Transferencia en tránsito', trigger: 'accion', recipients: [{ capability: 'log-transfer:receive', where: 'destination-branch' }], fallback: FALLBACK },
   { id: 'transfer_cancelled', label: 'Transferencia cancelada', trigger: 'accion', recipients: [{ capability: 'log-transfer:receive', where: 'destination-branch' }], fallback: FALLBACK },
   { id: 'transfer_received', label: 'Transferencia recibida', trigger: 'accion', recipients: [{ capability: 'log-transfer:dispatch', where: 'origin-branch' }], fallback: FALLBACK },
+  // La sede destino puede recibir antes de la fecha de llegada si escribe el motivo: la sede que mandó lo sabe (en lugar de «Transferencia recibida»)
+  { id: 'transfer_received_early', label: 'Transferencia recibida antes de la fecha de llegada', trigger: 'accion', recipients: [{ capability: 'log-transfer:dispatch', where: 'origin-branch' }], fallback: FALLBACK },
   { id: 'reception_with_differences', label: 'Recepción con faltante o daño', trigger: 'accion', recipients: [{ capability: 'log-ajustes:create', where: 'origin-branch' }, SUPERVISE], fallback: FALLBACK },
   { id: 'stock_below_minimum', label: 'Stock por debajo del mínimo', trigger: 'sistema', recipients: [{ capability: 'log-requerimientos:create', where: 'subject-branch' }, { capability: 'log-envios:create', where: 'any' }], fallback: FALLBACK },
   // Requerimientos de las sedes: la sede pide, Logística atiende; los mensajes anclados avisan al otro lado
@@ -227,13 +229,10 @@ const OP = 'operacion';
 const NOBODY_APPROVES = 'Si nadie puede aprobarla, la solicitud quedará pendiente.';
 
 export const FUNCTIONALITIES: FunctionalityDef[] = [
-  // ----------------------------------------------------------------------------------------------------------- Dashboard y Mensajería
+  // ----------------------------------------------------------------------------------------------------------- Dashboard
   f('dash-resumen', 'Resumen general', 'mod-dashboard', [
     { action: 'view', label: 'Ver el resumen general', kind: 'ver', menu: menu('dashboard', 'Resumen general'), reads: ['enrollment', 'plan', 'schedule', 'stock', 'enrollmentRequest', 'audit'] },
     { action: 'view_money', label: 'Ver las cifras de dinero (caja, cobros y vencimientos)', kind: 'ver', requires: ['view'], reads: ['payment', 'cashMovement', 'installment'], sensitive: 'dinero' },
-  ]),
-  f('msg-mensajeria', 'Mensajería', 'mod-mensajeria', [
-    { action: 'view', label: 'Ver la mensajería', kind: 'ver', menu: menu('mensajeria', 'Mensajería'), reads: ['staff'] },
   ]),
 
   // ----------------------------------------------------------------------------------------------------------- Operación
@@ -382,7 +381,7 @@ export const FUNCTIONALITIES: FunctionalityDef[] = [
     },
     {
       action: 'receive', label: 'Recepcionar transferencia', kind: 'operar', requires: ['view'], reads: ['transfer'], writes: ['transfer', 'stock', 'kardex', 'reception'],
-      emits: ['transfer_received', 'reception_with_differences'], actions: ['confirmReception'],
+      emits: ['transfer_received', 'transfer_received_early', 'reception_with_differences'], actions: ['confirmReception'],
     },
   ]),
   f('log-recepciones', 'Recepciones', 'mod-logistica', [
@@ -623,6 +622,14 @@ export const FUNCTIONALITIES: FunctionalityDef[] = [
     { action: 'view', label: 'Ver las plantillas de contrato y ficha', kind: 'ver', reads: ['contractTemplate'] },
     { action: 'edit', label: 'Editar las plantillas de contrato y ficha', kind: 'editar', requires: ['view'], writes: ['contractTemplate'], actions: ['updateContractTemplate'] },
   ]),
+  // Los avisos viejos de la campana se borran solos pasado un plazo; aquí se ve, se configura y se limpia ahora (borra de forma definitiva lo vencido)
+  f('cfg-avisos', 'Limpieza de avisos', 'mod-config', [
+    { action: 'view', label: 'Ver la limpieza de avisos', kind: 'ver', reads: ['noticeRetention'] },
+    {
+      action: 'edit', label: 'Configurar la limpieza de avisos', kind: 'editar', requires: ['view'], writes: ['noticeRetention', 'notification'], actions: ['saveNoticeRetention', 'purgeNoticesNow'],
+      note: 'Define cuántos días se conservan los avisos de la campana y borra de forma definitiva los que pasaron el plazo.',
+    },
+  ]),
 ];
 
 /**
@@ -630,6 +637,7 @@ export const FUNCTIONALITIES: FunctionalityDef[] = [
  * Cada una dice por qué; `check-capabilities.ts` exige que toda acción del contexto esté aquí o dentro de una función.
  */
 export const NON_CAPABILITY_ACTIONS: Record<string, string> = {
+  loadNoticeRetention: 'Consulta (cómo está la limpieza de avisos; la base pide «Ver la limpieza de avisos»).',
   can: 'Consulta de permisos.',
   availabilityOf: 'Consulta (si la función se ofrece según sus contrapartes).',
   gateOfSchedule: 'Consulta (puerta de verificación antes de la primera asesoría).',

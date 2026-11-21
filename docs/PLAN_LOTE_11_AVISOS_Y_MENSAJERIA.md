@@ -1,6 +1,6 @@
 # Plan del Lote 11 — Avisos y mensajería
 
-Documento de trabajo del **2026-11-18**. **Estado:** la entrega 11A está construida, probada, aplicada a la base real (migración 0026 y eventos, verificada por SQL el 2026-11-18) y subida a `main`; la 11B está por decidir. Es lo último del sistema que sigue solo en memoria. Se construye en **dos entregas**, cada una con su migración, y se sube a `main` solo cuando el usuario diga «sube».
+Documento de trabajo del **2026-11-18**. **Estado:** la entrega 11A está construida, probada, aplicada a la base real (migración 0026 y eventos, verificada por SQL el 2026-11-18) y subida a `main`; la 11B se decidió el 2026-11-21: no se construye y «Mensajería» se retiró del menú. Es lo último del sistema que sigue solo en memoria. Se construye en **dos entregas**, cada una con su migración, y se sube a `main` solo cuando el usuario diga «sube».
 
 ## Por qué hace falta
 
@@ -29,3 +29,5 @@ Hoy un aviso (la campana) vive en el estado de **cada navegador**: lo que dispar
 ## Entrega 11B — Mensajería interna (por decidir con el usuario)
 
 La pantalla «Mensajería» hoy es una bandeja **de ejemplo**: tiene mensajes inventados y lo que se envía no llega a nadie. Opciones: hacerla real en la base (mensajes entre cuentas, con carpetas, leídos y destacados por cuenta), dejarla como está, o retirarla del menú hasta que sea real. Los adjuntos esperan al almacenamiento de archivos (Fase 5).
+
+**Reevaluación del 2026-11-21 (con lo ya construido).** Desde que se escribió esto aparecieron dos formas de avisar y conversar donde ocurre el trabajo: (1) los **avisos de la campana** (11A), que llegan por función y sede (más la limpieza automática de los viejos, migración 0033), y (2) los **mensajes anclados** de cada requerimiento de las sedes (entrega 3 del tablero de envíos), que quedan junto a lo que se pide y llevan lectura por cuenta. Con eso, lo que la mensajería iba a resolver (avisar de un hecho, aclarar un pedido) ya tiene su lugar; una bandeja general entre cuentas sumaría una tercera vía que nadie sabría cuándo usar, y un lugar más donde mirar. **Recomendación: no construirla y retirar «Mensajería» del menú**, para que no parezca que funciona. Si aparece una necesidad concreta que ni los avisos ni los mensajes anclados cubran, se retoma entonces con ese caso (y con el almacenamiento de archivos si hay adjuntos). **El usuario lo aceptó el 2026-11-21 y «Mensajería» se retiró del menú** (ver «Mensajería retirada» en `CLAUDE.md`).

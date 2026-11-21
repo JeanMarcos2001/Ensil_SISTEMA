@@ -5,6 +5,7 @@ import { LeadsConfig } from './LeadsConfig';
 import { DocumentTemplatesConfig } from './DocumentTemplatesConfig';
 import { CollectionsConfig } from './CollectionsConfig';
 import { PsyRemindersConfig } from './PsyRemindersConfig';
+import { NoticesConfig } from './NoticesConfig';
 import { useData } from '../../context/DataContext';
 import { SETTINGS_SECTION_CAPABILITY } from '../../config/settingsSections';
 
@@ -38,6 +39,9 @@ export const SETTINGS_GROUPS: Group[] = [
   ] },
   { id: 'logistica', title: 'Logística', sections: [
     { id: 'shipping', label: 'Couriers y métodos de envío', render: () => <Shipping /> },
+  ] },
+  { id: 'sistema', title: 'Sistema', sections: [
+    { id: 'notices', label: 'Limpieza de avisos', render: () => <NoticesConfig /> },
   ] },
 ];
 

@@ -7,7 +7,7 @@
  *  - el registro de funciones, las plantillas de rol, los avisos, la regla de cuentas del almacén y las pantallas (Transferencias, Recepciones, Stock).
  * Ejecutar: npx tsx scripts/check-transfers.ts
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import {
   TRANSFER_CANCEL_REASON_MESSAGE, TRANSFER_REASONS_TO_SEDE, TRANSFER_REASONS_TO_WAREHOUSE, transferCancelError, transferReasonsFor, transferStockNotes, transferTransitionError,
 } from '../src/utils/logisticsDocs';
@@ -18,6 +18,8 @@ import { ALL_CAPABILITIES, capabilityById } from '../src/utils/capabilities';
 import { EVENTS, INCOMPATIBILITIES } from '../src/utils/capabilityRegistry';
 import { FUNCIONES_QUE_MUEVEN_ALMACEN } from '../supabase/functions/usuarios/reglas';
 import { ROLE_TEMPLATES, templatePermissions } from '../src/utils/roleTemplates';
+import { getAllItemsForModule } from '../src/config/modules';
+import { slugify } from '../src/utils/string';
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -184,6 +186,15 @@ function registryAndScreens() {
   check('Recepciones nombra el origen con la lista de sedes (una sede solo lee la suya) y marca «Recibida» como recibida',
     (recep.match(/transferPlaces\.find/g) ?? []).length === 4 && /case 'Recibida': return 'success'/.test(recep));
   check('En Stock, «Transferir» pide «Preparar una transferencia»', /label: 'Transferir', hidden: !can\('log-transfer:create'\)/.test(stock));
+  // Stock → «Transferir» y «Ver en Kardex»: antes iban a /logistics/... (una ruta que no existe) con window.location.href, que recarga toda la página
+  const logistica = getAllItemsForModule('logistica');
+  const rutaTransferencias = `/logistica/${slugify('Transferencias')}`, rutaKardex = `/logistica/${slugify('Kardex')}`;
+  check('Las rutas de Transferencias y Kardex existen en el menú de Logística y Stock navega con el enrutador (sin recargar la página), con el filtro del artículo en Kardex',
+    logistica.includes('Transferencias') && logistica.includes('Kardex') && rutaTransferencias === '/logistica/transferencias' && rutaKardex === '/logistica/kardex'
+    && stock.includes(`navigate('${rutaTransferencias}')`) && stock.includes('/logistica/kardex?material=${encodeURIComponent(item?.name') && !/window\.location\.href/.test(stock));
+  const recorrer = (dir: string): string[] => readdirSync(dir).flatMap(n => (statSync(`${dir}/${n}`).isDirectory() ? recorrer(`${dir}/${n}`) : /\.tsx?$/.test(n) ? [`${dir}/${n}`] : []));
+  const recargan = recorrer('src').filter(f => /window\.location\.href\s*=/.test(read(f)));
+  check('Ninguna pantalla navega con window.location.href = … (recarga toda la página y reinicia la sesión): se usa el enrutador', recargan.length === 0, recargan.join());
   const seedEvents = read('supabase/seed/avisos_eventos.sql');
   check('La carga repetible de eventos trae la cancelación y ya no la solicitud ni la aprobación', /'transfer_cancelled'/.test(seedEvents) && !/'transfer_requested'|'transfer_decided'/.test(seedEvents));
   const reglas = read('supabase/functions/usuarios/reglas.ts');

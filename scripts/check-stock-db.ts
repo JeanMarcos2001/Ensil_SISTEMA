@@ -25,7 +25,7 @@ import { capabilityById } from '../src/utils/capabilities';
 import { adjustmentError, minStockError, packageError, signedAdjustment, stockEntryError } from '../src/utils/inventory';
 import { stockLocations } from '../src/utils/logisticsRoutes';
 import {
-  ARRIVAL_FIRST_HOUR, ARRIVAL_LAST_HOUR, RECEPTION_NO_ETA, SHIPMENT_FLOW, TRANSFER_FLOW, arrivalHourOptions, clockNow, hm12, courierError, detailError, etaLabel, flattenBoxes, isInTransit, methodError, receptionError, receptionOutcome, receptionTooEarlyMessage,
+  ARRIVAL_FIRST_HOUR, ARRIVAL_LAST_HOUR, EARLY_RECEPTION_REASON_MESSAGE, RECEPTION_NO_ETA, earlyReceptionNeedsReasonMessage, SHIPMENT_FLOW, TRANSFER_FLOW, arrivalHourOptions, clockNow, hm12, courierError, detailError, etaLabel, flattenBoxes, isInTransit, methodError, receptionError, receptionOutcome, receptionTooEarlyMessage,
   receptionWindow, shipmentContentError, shipmentMovesStock,
   shipmentTransitionError, transferDispatchError, transferMovesStock, transferRequestError, transferTransitionError, transportError,
 } from '../src/utils/logisticsDocs';
@@ -534,10 +534,33 @@ r = await confirmReception(repo, ctx({ shipments: [{ ...tooEarly, status: 'Listo
 check('Marcado «Listo para recepción» se recibe antes de la ETA', r.ok && names2() === 'confirmReception');
 reset();
 r = await confirmReception(repo, ctx({ transfers: [transfer({ status: 'En tránsito' })] }), { docId: 'TRF-2026-001', docType: 'Transferencia', receivedItems: [{ itemId: 'ITM-HER-02', quantity: 4, status: 'ok' }] });
-check('Una transferencia en tránsito sin ETA ni habilitación no se recibe', !r.ok && r.error === RECEPTION_NO_ETA && calls.length === 0);
+check('Una transferencia en tránsito sin fecha de llegada ni habilitación solo se recibe con motivo (no se llama a la base sin él)', !r.ok && r.error === earlyReceptionNeedsReasonMessage() && calls.length === 0);
 reset();
 r = await confirmReception(repo, ctx({ transfers: [transfer({ status: 'En tránsito', eta: '2026-11-21' })] }), { docId: 'TRF-2026-001', docType: 'Transferencia', receivedItems: [{ itemId: 'ITM-HER-02', quantity: 4, status: 'ok' }] });
-check('Una transferencia con la fecha de llegada de mañana tampoco', !r.ok && /La recepción se habilita desde la fecha de llegada/.test(r.error ?? '') && calls.length === 0);
+check('Una transferencia con la fecha de llegada de mañana pide el motivo para recibirla antes', !r.ok && /^La fecha de llegada es 21\/11\/2026\. Para recibirla antes escriba el motivo/.test(r.error ?? '') && calls.length === 0);
+
+// Recibir antes de la fecha de llegada (solo una transferencia): con su motivo
+const tomorrowTransfer = ctx({ transfers: [transfer({ status: 'En tránsito', eta: '2026-11-21' })] });
+const oneLine = [{ itemId: 'ITM-HER-02', quantity: 4, status: 'ok' as const }];
+reset();
+r = await confirmReception(repo, tomorrowTransfer, { docId: 'TRF-2026-001', docType: 'Transferencia', receivedItems: oneLine, earlyReason: '   ' });
+check('Un motivo en blanco es lo mismo que ninguno', !r.ok && /^La fecha de llegada es/.test(r.error ?? '') && calls.length === 0);
+r = await confirmReception(repo, tomorrowTransfer, { docId: 'TRF-2026-001', docType: 'Transferencia', receivedItems: oneLine, earlyReason: 'abc' });
+check('Un motivo de menos de 5 letras no pasa', !r.ok && r.error === EARLY_RECEPTION_REASON_MESSAGE && calls.length === 0);
+r = await confirmReception(repo, tomorrowTransfer, { docId: 'TRF-2026-001', docType: 'Transferencia', receivedItems: oneLine, earlyReason: 'x'.repeat(301) });
+check('Ni uno de más de 300', !r.ok && r.error === EARLY_RECEPTION_REASON_MESSAGE && calls.length === 0);
+r = await confirmReception(repo, tomorrowTransfer, { docId: 'TRF-2026-001', docType: 'Transferencia', receivedItems: oneLine, earlyReason: '  La caja llegó hoy con el viajero  ' });
+check('Con motivo llega a la base, y el motivo viaja sin espacios de más', r.ok && names2() === 'confirmReception' && calls[0].args[4] === 'La caja llegó hoy con el viajero');
+reset();
+r = await confirmReception(repo, ctx({ transfers: [transfer({ status: 'En tránsito', eta: '2026-11-20' })] }), { docId: 'TRF-2026-001', docType: 'Transferencia', receivedItems: oneLine, earlyReason: 'Un motivo que no hacía falta' });
+check('Si la fecha ya llegó el motivo no viaja (no se guarda uno que no hacía falta)', r.ok && names2() === 'confirmReception' && calls[0].args[4] === undefined);
+reset();
+r = await confirmReception(repo, ctx({ transfers: [transfer({ status: 'En tránsito', eta: '2026-11-21', manualEnable: true })] }), { docId: 'TRF-2026-001', docType: 'Transferencia', receivedItems: oneLine });
+check('Habilitada a mano se recibe sin motivo', r.ok && calls[0].args[4] === undefined);
+reset();
+const earlyShipment = { ...tooEarly };
+r = await confirmReception(repo, ctx({ shipments: [earlyShipment] }), { docId: earlyShipment.id, docType: 'Envío', receivedItems: lines, earlyReason: 'Ya llegó la caja a la sede' });
+check('Un envío del almacén NO se recibe antes aunque traiga motivo: sigue pidiendo a Logística', !r.ok && /pida a Logística que habilite la recepción manual/.test(r.error ?? '') && calls.length === 0);
 
 // Couriers y métodos
 reset();
@@ -647,13 +670,13 @@ const recSrc = read('src/pages/logistics/Receptions.tsx');
 const readOnlyTable = recSrc.slice(recSrc.indexOf('{ticketReadOnly ? (\n                  <div className="bg-surface'), recSrc.indexOf(') : (\n                <div className="bg-surface'));
 check('«Ver ticket» abre solo la vista y «Recepcionar» abre la recepción; Recepcionar sigue apagado hasta la ETA y avisa por qué',
   /handleOpenReception\(doc, 'view'\)/.test(recSrc) && /handleOpenReception\(doc, 'receive'\)/.test(recSrc) && /disabled=\{!ready\}/.test(recSrc) && /gate\.reason \?\? 'Documento no habilitado para recepción'/.test(recSrc)
-  && /const open = nextMode === 'receive' && receptionWindow\(timingOf\(doc\), clockNow\(\)\)\.open;/.test(recSrc));
+  && /const open = nextMode === 'receive' && receptionAccess\(doc\.docType, timingOf\(doc\), clockNow\(\)\)\.open;/.test(recSrc));
 check('En la vista de solo lectura no hay nada que se pueda editar: ni campos, ni listas, ni botón de agregar extra, ni de confirmar',
   readOnlyTable.length > 500 && !/<input|<select|<textarea|onChange|onClick/.test(readOnlyTable) && /\{!ticketReadOnly && \(\s*<Button[\s\S]*?Agregar artículo extra/.test(recSrc)
   && /\{!ticketReadOnly && can\(receiveCapability\(selectedDocument\.type\)\) && \(/.test(recSrc) && /\{!ticketReadOnly && \(\s*<div>\s*<h3[^>]*>Observaciones de Recepción/.test(recSrc));
 check('Confirmar la recepción pide primero una confirmación que dice que no hay marcha atrás; la recepción se vuelve a comprobar (ETA y cantidades) antes de pedirla y solo se confirma en modo recepción',
   /onClick=\{askConfirmation\}/.test(recSrc) && !/onClick=\{handleConfirmReception\}/.test(recSrc) && /<ConfirmDialog[\s\S]*?onConfirm=\{handleConfirmReception\}/.test(recSrc) && /no se puede deshacer/.test(recSrc)
-  && /receptionWindow\(timingOf\(selectedDocument\.data\), clockNow\(\)\)/.test(recSrc) && /if \(!selectedDocument \|\| saving \|\| mode !== 'receive'\) return;/.test(recSrc) && /receptionCheck\(selectedDocument\.data\.status, receivedLines\(\)/.test(recSrc));
+  && /receptionAccess\(selectedDocument\.type, timingOf\(selectedDocument\.data\), clockNow\(\)\)/.test(recSrc) && /if \(!selectedDocument \|\| saving \|\| mode !== 'receive'\) return;/.test(recSrc) && /receptionCheck\(selectedDocument\.data\.status, receivedLines\(\)/.test(recSrc));
 check('Un documento ya recibido se ve con lo que quedó registrado (las diferencias que anotó la recepción), no con lo esperado',
   /docIncidents/.test(recSrc) && /INCIDENT_LABEL\[i\.type\]/.test(recSrc) && /Resultado de la recepción/.test(recSrc) && /Recepción registrada/.test(recSrc));
 

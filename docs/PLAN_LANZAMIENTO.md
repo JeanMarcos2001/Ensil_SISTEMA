@@ -18,7 +18,7 @@ Documento de trabajo del **2026-11-06**. Reúne **todo lo que falta** para usar 
 - Reglas del acceso: una cuenta nace de una persona de Personal; el rol real se elige solo en Usuarios y se filtra por el lugar de trabajo; el Superusuario es solo para cuentas técnicas; alcance por sede en Personal y Asignaciones.
 - Hoy hay en la base: 6 empresas, 16 sedes, 1 almacén, 7 roles, 2 cuentas, 1 persona con su asignación; y las tablas de contratos y planillas (migración 0007, vacías todavía); el catálogo comercial de prueba (migración 0010): 4 programas, 4 niveles, 5 tipos de pago, 8 tarifarios, 2 promociones y 5 orígenes de leads; los artículos de prueba (migración 0011): 5 artículos, 3 precios y 3 recetas; el stock, el kardex, los envíos y las transferencias (migraciones 0012 y 0013) con el stock de partida; y los titulares y alumnos de prueba (migración 0014): 5 titulares y 5 alumnos.
 
-**Todavía NO está en la base de datos** (vive en memoria y se pierde al recargar): la bandeja de Mensajería interna (de ejemplo) y la auditoría. (Matrículas, planes y cuotas, pagos, caja, cierres de caja, caja chica, notas de crédito, solicitudes y correcciones ya están en la base o en camino: ver el Lote 8 y el Lote 9.)
+**Todavía NO está en la base de datos** (vive en memoria y se pierde al recargar): la auditoría (la bandeja de «Mensajería» de ejemplo se retiró el 2026-11-21). (Matrículas, planes y cuotas, pagos, caja, cierres de caja, caja chica, notas de crédito, solicitudes y correcciones ya están en la base o en camino: ver el Lote 8 y el Lote 9.)
 
 > **Consecuencia:** el sistema **no puede usarse todavía con datos reales de alumnos ni dinero**. Eso es el centro de este plan (Fase 3). Todo lo demás lo rodea.
 

@@ -332,6 +332,20 @@ export const MONEY_ACTIONS = [
 ] as const;
 export type MoneyAction = (typeof MONEY_ACTIONS)[number];
 
+/**
+ * Las únicas acciones que agregan un movimiento de caja CON un pago asociado: un cobro, la matrícula (con su pago inicial) y la reversa de un pago. Un ingreso,
+ * un egreso, una venta o un depósito hechos a mano no llevan pago: si lo llevaran, el bloqueo de un día cerrado (que deja pasar lo que trae un pago) se podría
+ * saltar. La base lo exige igual (migración 0035, `app.verificar_movimientos_con_pago`).
+ */
+export const ACTIONS_WITH_PAYMENT_MOVEMENTS: readonly MoneyAction[] = ['matricular', 'cobrar', 'reversar_pago'];
+export const MOVEMENT_WITH_PAYMENT_MESSAGE = 'En esta operación un movimiento de caja nuevo no puede traer un pago asociado: solo un cobro, una matrícula o la reversa de un pago lo llevan.';
+
+/** ¿Alguno de los movimientos NUEVOS de la operación trae un pago sin que la acción pueda llevarlo? Devuelve el texto del problema. */
+export function movementWithPaymentError(action: MoneyAction, movements: Record<string, unknown>[]): string | null {
+  if (ACTIONS_WITH_PAYMENT_MOVEMENTS.includes(action)) return null;
+  return movements.some(m => m._nueva === true && String(m.pago_id ?? '').trim() !== '') ? MOVEMENT_WITH_PAYMENT_MESSAGE : null;
+}
+
 const canon = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
 /**

@@ -407,6 +407,46 @@ export function receptionWindow(doc: ReceptionTiming, now: ClockParts): Receptio
   return reached ? { open: true } : { open: false, reason: receptionTooEarlyMessage(etaLabel(doc.eta, doc.etaTime)) };
 }
 
+// ------------------------------------------------------------------------------------------------------------------ Recibir antes de la fecha de llegada (transferencias)
+
+export const EARLY_RECEPTION_REASON_MIN = 5;
+export const EARLY_RECEPTION_REASON_MAX = 300;
+export const EARLY_RECEPTION_REASON_MESSAGE = `El motivo de la recepción anticipada debe tener entre ${EARLY_RECEPTION_REASON_MIN} y ${EARLY_RECEPTION_REASON_MAX} letras.`;
+const REASON_HINT = `escriba el motivo de la recepción anticipada (de ${EARLY_RECEPTION_REASON_MIN} a ${EARLY_RECEPTION_REASON_MAX} letras)`;
+/** Lo que se le dice a la sede destino cuando todavía no llega la fecha de una transferencia: puede recibirla si escribe el motivo. La base dice lo mismo. */
+export const earlyReceptionNeedsReasonMessage = (arrivalLabel?: string): string =>
+  arrivalLabel
+    ? `La fecha de llegada es ${arrivalLabel}. Para recibirla antes ${REASON_HINT}.`
+    : `Esta transferencia no tiene fecha de llegada. Para recibirla ${REASON_HINT}.`;
+
+/** El motivo de una recepción anticipada: de 5 a 300 letras (sin contar los espacios de los extremos). */
+export function earlyReceptionReasonError(reason: string | undefined): string | null {
+  const n = (reason ?? '').trim().length;
+  if (n === 0) return 'Escriba el motivo de la recepción anticipada.';
+  return n < EARLY_RECEPTION_REASON_MIN || n > EARLY_RECEPTION_REASON_MAX ? EARLY_RECEPTION_REASON_MESSAGE : null;
+}
+
+export interface ReceptionAccess {
+  /** ¿Se puede abrir la recepción? (en fecha o, solo una transferencia, antes de la fecha con motivo). */
+  open: boolean;
+  /** Se recibe antes de la fecha de llegada (y sin recepción habilitada): pide el motivo. Solo una transferencia. */
+  early: boolean;
+  /** Por qué no se puede (si `open` es falso) o qué se necesita (si `early`). */
+  reason?: string;
+}
+
+/**
+ * ¿Se puede recibir este documento ahora y cómo? Igual que `receptionWindow` (desde la fecha y hora de llegada, o habilitado a mano, o «Listo para recepción»), con
+ * una diferencia: **una transferencia también se puede recibir antes de su fecha si quien recibe escribe el motivo** (queda guardado y se avisa a la sede que la
+ * mandó). Un envío del almacén no: antes de su fecha solo se ve y lo habilita Logística. La base lo vuelve a comprobar (`confirmar_recepcion`, migración 0034).
+ */
+export function receptionAccess(docType: 'Envío' | 'Transferencia', doc: ReceptionTiming, now: ClockParts): ReceptionAccess {
+  const window = receptionWindow(doc, now);
+  if (window.open) return { open: true, early: false };
+  if (docType !== 'Transferencia') return { open: false, early: false, reason: window.reason };
+  return { open: true, early: true, reason: earlyReceptionNeedsReasonMessage(doc.eta ? etaLabel(doc.eta, doc.etaTime) : undefined) };
+}
+
 /** Hoy y la hora del equipo en que corre el sistema (el del navegador; en Perú es la hora de Lima). */
 export function clockNow(d: Date = new Date()): ClockParts {
   const p = (n: number) => String(n).padStart(2, '0');

@@ -8,6 +8,7 @@ export const SETTINGS_SECTION_CAPABILITY: Record<string, string> = {
   collections: 'op-cobranza:config',
   psyreminders: 'psi-recordatorios:config',
   shipping: 'cfg-couriers:view',
+  notices: 'cfg-avisos:view',
 };
 
 /** ¿Tiene el usuario alguna sección de Configuración? (si no, el botón no se ofrece) */

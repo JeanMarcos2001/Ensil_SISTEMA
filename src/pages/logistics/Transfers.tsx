@@ -1258,6 +1258,12 @@ export function Transfers() {
             {selectedTransfer.dispatchedAt && (
               <p className="text-xs text-text-secondary">Despachada el {new Date(selectedTransfer.dispatchedAt).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}{selectedTransfer.dispatchedBy ? ` por ${selectedTransfer.dispatchedBy}` : ''}</p>
             )}
+            {selectedTransfer.earlyReceptionReason && (
+              <div role="note" className="bg-info-tint/40 border border-info-text/20 rounded-xl p-3 text-sm text-info-text">
+                <p className="font-medium mb-0.5">Recibida antes de la fecha de llegada{selectedTransfer.receivedBy ? ` por ${selectedTransfer.receivedBy}` : ''}</p>
+                <p>{selectedTransfer.earlyReceptionReason}</p>
+              </div>
+            )}
             {selectedTransfer.cancelReason && (
               <div role="note" className="bg-danger-tint/40 border border-danger-text/20 rounded-xl p-3 text-sm text-danger-text">
                 <p className="font-medium mb-0.5">Cancelada</p>

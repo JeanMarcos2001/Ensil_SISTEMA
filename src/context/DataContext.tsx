@@ -86,6 +86,9 @@ import {
 import { accountRoleError, planPermissions, roleDeleteError, roleLockedError, seatLimitError, validateRoleInput, type AcceptedRisk } from '../utils/roleBuilder';
 import { visibility, type NoticeScope } from '../utils/notifications';
 import { useNotices } from '../hooks/useNotices';
+import { loadNoticeRetention as readNoticeRetention, purgeNoticesNow as runNoticePurge, saveNoticeRetention as writeNoticeRetention } from '../services/noticeRetention';
+import { createSupabaseNoticeRetentionRepository } from '../services/noticeRetentionRepository';
+import type { NoticeRetention } from '../utils/noticeRetention';
 import { useCounterparts } from '../hooks/useCounterparts';
 import { usePlaceDirectory } from '../hooks/usePlaceDirectory';
 import { mergeLocations } from '../utils/placeDirectory';
@@ -93,7 +96,7 @@ import { missingStockNotice, noStockAtAll, recipeForEnrollment } from '../utils/
 import { deriveAlerts, type SystemAlert } from '../utils/systemAlerts';
 import { isWarehouseId, locationSaleError, shipmentRouteError, stockLocations, transferRouteError, warehouseDefinitionError, warehouseInactivationError, type StockLocation } from '../utils/logisticsRoutes';
 import { availableStock, getCurrentPrice, itemSaleError } from '../utils/inventory';
-import { receptionOutcome, shipmentMovesStock, transferMovesStock } from '../utils/logisticsDocs';
+import { clockNow, receptionAccess, receptionOutcome, shipmentMovesStock, transferMovesStock } from '../utils/logisticsDocs';
 import { useRequirements } from '../hooks/useRequirements';
 import type { Requirement, RequirementDraft, RequirementMessage } from '../utils/requirements';
 
@@ -680,6 +683,8 @@ export interface Transfer {
   receptionObservation?: string;
   receptionDate?: string;
   receivedBy?: string;
+  /** Si la sede destino la recibió antes de la fecha de llegada, por qué (queda con quién la recibió y cuándo). */
+  earlyReceptionReason?: string;
   manualEnable?: boolean;
 }
 
@@ -1676,6 +1681,10 @@ interface DataContextType {
   /** Alertas por regla (cuotas vencidas, materiales pendientes, contratos por vencer, stock bajo el mínimo) que le corresponden al usuario actual. */
   myAlerts: SystemAlert[];
   markNotificationAsRead: (id: string | string[]) => void;
+  /** Limpieza de los avisos viejos de la campana (migración 0033). Ver el estado es una consulta; guardar y limpiar ahora piden «Configurar la limpieza de avisos». */
+  loadNoticeRetention: () => Promise<OpResult<NoticeRetention>>;
+  saveNoticeRetention: (input: { active: boolean; keepDays: number }) => Promise<OpResult>;
+  purgeNoticesNow: () => Promise<OpResult<number>>;
   /** Avisa a Logística que en la sede de la matrícula no hay stock de nada de lo que falta entregar (una vez por matrícula y por día). */
   notifyMissingStock: (enrollmentId: string) => Promise<StockResult>;
   incidents: ReceptionIncident[];
@@ -1691,6 +1700,8 @@ interface DataContextType {
     docType: 'Envío' | 'Transferencia';
     receivedItems: { itemId: string; quantity: number; status: 'ok' | 'missing' | 'damaged' | 'extra'; observation?: string }[];
     generalObservation?: string;
+    /** Solo para una transferencia que se recibe antes de su fecha de llegada: el motivo (obligatorio en ese caso). */
+    earlyReason?: string;
   }) => Promise<StockResult>;
 }
 
@@ -1927,6 +1938,11 @@ export function DataProvider({ children, access, accountId, org: orgData, catalo
   };
 
   const markNotificationAsRead = (id: string | string[]) => { void notices.markRead(Array.isArray(id) ? id : [id]); };
+  // La limpieza de los avisos viejos: no guarda estado en el contexto (la pantalla de Configuración lo lee cuando se abre)
+  const noticeRetentionRepo = useMemo(() => createSupabaseNoticeRetentionRepository(supabase), []);
+  const loadNoticeRetention: DataContextType['loadNoticeRetention'] = () => readNoticeRetention(noticeRetentionRepo);
+  const saveNoticeRetention: DataContextType['saveNoticeRetention'] = input => writeNoticeRetention(noticeRetentionRepo, input);
+  const purgeNoticesNow: DataContextType['purgeNoticesNow'] = () => runNoticePurge(noticeRetentionRepo);
 
   /** Avisa a Logística que en la sede de la matrícula no hay stock de nada de lo que falta entregar (una vez por matrícula y por día; la base lo vuelve a comprobar). */
   const notifyMissingStock: DataContextType['notifyMissingStock'] = async enrollmentId => {
@@ -1950,7 +1966,7 @@ export function DataProvider({ children, access, accountId, org: orgData, catalo
   };
 
   const confirmReception: DataContextType['confirmReception'] = async data => {
-    const { docId, docType, receivedItems, generalObservation } = data;
+    const { docId, docType, receivedItems, generalObservation, earlyReason } = data;
     const doc = docType === 'Envío' ? log.shipments.find(s => s.id === docId) : log.transfers.find(t => t.id === docId);
     if (!doc) return { ok: false, error: 'No se encontró el documento a recepcionar.' };
     // Recibir en el almacén (devoluciones) mueve su stock: solo lo confirma quien trabaja en él
@@ -1958,14 +1974,26 @@ export function DataProvider({ children, access, accountId, org: orgData, catalo
     if (deniedReception) return { ok: false, error: deniedReception };
     // La base suma al destino lo recibido, anota las incidencias y deja el documento recibido (con o sin diferencias), todo o nada
     const outcome = receptionOutcome(docType, doc.items, receivedItems);
-    const res = await log.confirmReception({ docId, docType, receivedItems, generalObservation });
+    // Una transferencia recibida antes de su fecha de llegada (con su motivo): la sede que la mandó recibe un aviso propio
+    const early = receptionAccess(docType, doc, clockNow()).early;
+    const res = await log.confirmReception({ docId, docType, receivedItems, generalObservation, earlyReason });
     if (!res.ok) return { ok: false, error: res.error };
-    notify(outcome.hasDifferences ? 'reception_with_differences' : docType === 'Envío' ? 'shipment_received' : 'transfer_received', {
-      title: outcome.hasDifferences ? 'Recepción con diferencias' : 'Recepción confirmada',
-      message: `El ${docType} ${docId} ha sido recibido en ${locationName(doc.destinationId)}. Estado: ${outcome.finalStatus}`,
-      type: outcome.hasDifferences ? 'warning' : 'success',
-      scope: { originBranchId: doc.originId, destinationBranchId: doc.destinationId, subjectBranchId: doc.destinationId },
-    });
+    const scope = { originBranchId: doc.originId, destinationBranchId: doc.destinationId, subjectBranchId: doc.destinationId };
+    if (early) {
+      notify('transfer_received_early', {
+        title: 'Transferencia recibida antes de la fecha de llegada',
+        message: `La transferencia ${docId} fue recibida en ${locationName(doc.destinationId)} antes de la fecha de llegada. Motivo: ${(earlyReason ?? '').trim()}. Estado: ${outcome.finalStatus}`,
+        type: 'info', scope,
+      });
+    }
+    // Con diferencias siempre se avisa de las diferencias; sin ellas, la recepción anticipada ya tiene su propio aviso (no se duplica)
+    if (outcome.hasDifferences || !early) {
+      notify(outcome.hasDifferences ? 'reception_with_differences' : docType === 'Envío' ? 'shipment_received' : 'transfer_received', {
+        title: outcome.hasDifferences ? 'Recepción con diferencias' : 'Recepción confirmada',
+        message: `El ${docType} ${docId} ha sido recibido en ${locationName(doc.destinationId)}. Estado: ${outcome.finalStatus}`,
+        type: outcome.hasDifferences ? 'warning' : 'success', scope,
+      });
+    }
     return { ok: true };
   };
 
@@ -3532,6 +3560,9 @@ export function DataProvider({ children, access, accountId, org: orgData, catalo
       myNotifications,
       myAlerts,
       markNotificationAsRead,
+      loadNoticeRetention,
+      saveNoticeRetention,
+      purgeNoticesNow,
       notifyMissingStock,
       incidents,
       currentBranchId,

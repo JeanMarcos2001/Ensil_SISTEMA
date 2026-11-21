@@ -125,7 +125,10 @@ export function createSupabaseLogisticsRepository(client: SupabaseClient): Logis
     createTransfer: payload => rpc<string>('crear_transferencia', { p: payload }),
     editTransfer: (id, payload) => rpc('editar_transferencia', { p_id: id, p: payload }),
     changeTransferStatus: (id, status, observation) => rpc('cambiar_estado_transferencia', { p_id: id, p_estado: status, p_observacion: observation ?? null }),
-    confirmReception: (kind, docId, lines, observation) => rpc('confirmar_recepcion', { p_tipo: kind, p_doc: docId, p_lineas: lines, p_observacion: observation ?? null }),
+    // El motivo de una recepción anticipada solo viaja cuando existe: así una recepción en fecha sigue llamando a la función como antes
+    confirmReception: (kind, docId, lines, observation, earlyReason) => rpc('confirmar_recepcion', {
+      p_tipo: kind, p_doc: docId, p_lineas: lines, p_observacion: observation ?? null, ...(earlyReason ? { p_motivo_anticipado: earlyReason } : {}),
+    }),
 
     async insertCourier(courier: Courier) {
       const { data, error } = await client.from('couriers').insert(courierToRow(courier)).select().single();

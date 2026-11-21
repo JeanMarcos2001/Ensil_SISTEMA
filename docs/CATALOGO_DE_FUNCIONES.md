@@ -3,7 +3,7 @@
 > **Generado** desde `src/utils/capabilityRegistry.ts` con `npx tsx scripts/doc-capabilities.ts`. No se edita a mano: para cambiar algo, se cambia el registro y se vuelve a generar.
 > Es el cuadro de referencia del constructor de roles: qué función existe, qué necesita, qué otra persona debe poder hacer, qué datos toca y qué avisos dispara.
 
-**54 funcionalidades · 191 funciones** (3 reservadas) · 26 avisos · 13 combinaciones a separar.
+**54 funcionalidades · 192 funciones** (3 reservadas) · 27 avisos · 13 combinaciones a separar.
 
 Cómo leerlo:
 - **Requiere:** lo que el mismo usuario necesita; al marcar la función se marca solo.
@@ -19,14 +19,6 @@ Cómo leerlo:
 |---|---|---|---|---|---|
 | **Ver el resumen general** · menú «Resumen general»<br><code>dash-resumen:view</code> | ver | — | — | Matrícula, Plan de pago, Asesoría, Stock, Solicitud sobre una matrícula, Auditoría → — | — |
 | **Ver las cifras de dinero (caja, cobros y vencimientos)** 💲<br><code>dash-resumen:view_money</code> | ver | Ver el resumen general | — | Pago, Movimiento de caja, Cuota → — | — |
-
-## Mensajería
-
-### Mensajería `msg-mensajeria`
-
-| Función | Tipo | Requiere | Contraparte | Lee → Escribe | Avisos |
-|---|---|---|---|---|---|
-| **Ver la mensajería** · menú «Mensajería»<br><code>msg-mensajeria:view</code> | ver | — | — | Personal → — | — |
 
 ## Operación
 
@@ -139,7 +131,7 @@ Cómo leerlo:
 | **Ver transferencias** · menú «Transferencias»<br><code>log-transfer:view</code> | ver | — | — | Transferencia, Filial → — | — |
 | **Preparar una transferencia**<br><code>log-transfer:create</code> | crear | Ver transferencias, Ver el stock | — | Stock, Filial → Transferencia | — |
 | **Despachar transferencia**<br><code>log-transfer:dispatch</code> | operar | Ver transferencias, Ver el stock | Recepcionar transferencia en la sede destino (obligatoria) | Stock, Transferencia → Transferencia, Stock, Kardex | Transferencia en tránsito, Transferencia cancelada |
-| **Recepcionar transferencia**<br><code>log-transfer:receive</code> | operar | Ver transferencias | — | Transferencia → Transferencia, Stock, Kardex, Recepción | Transferencia recibida, Recepción con faltante o daño |
+| **Recepcionar transferencia**<br><code>log-transfer:receive</code> | operar | Ver transferencias | — | Transferencia → Transferencia, Stock, Kardex, Recepción | Transferencia recibida, Transferencia recibida antes de la fecha de llegada, Recepción con faltante o daño |
 
 ### Recepciones `log-recepciones`
 
@@ -494,6 +486,13 @@ Cómo leerlo:
 | **Ver las plantillas de contrato y ficha**<br><code>cfg-plantillas:view</code> | ver | — | — | Plantilla de contrato → — | — |
 | **Editar las plantillas de contrato y ficha**<br><code>cfg-plantillas:edit</code> | editar | Ver las plantillas de contrato y ficha | — | — → Plantilla de contrato | — |
 
+### Limpieza de avisos `cfg-avisos`
+
+| Función | Tipo | Requiere | Contraparte | Lee → Escribe | Avisos |
+|---|---|---|---|---|---|
+| **Ver la limpieza de avisos**<br><code>cfg-avisos:view</code> | ver | — | — | Limpieza de avisos → — | — |
+| **Configurar la limpieza de avisos**<br><code>cfg-avisos:edit</code> | editar | Ver la limpieza de avisos | — | — → Limpieza de avisos, Aviso | — |
+
 ## Avisos con destinatario
 
 El aviso llega a quien tenga la función indicada en la sede que corresponde, no a un nombre de rol. Si nadie la tiene, llega a quien tenga «Recibir los avisos que nadie más puede recibir».
@@ -506,6 +505,7 @@ El aviso llega a quien tenga la función indicada en la sede que corresponde, no
 | Transferencia en tránsito | Despachar transferencia | Recepcionar transferencia (sede destino) |
 | Transferencia cancelada | Despachar transferencia | Recepcionar transferencia (sede destino) |
 | Transferencia recibida | Recepcionar transferencia | Despachar transferencia (sede origen) |
+| Transferencia recibida antes de la fecha de llegada | Recepcionar transferencia | Despachar transferencia (sede origen) |
 | Recepción con faltante o daño | Recepcionar transferencia · Confirmar la recepción de un envío | Registrar un ajuste o una merma (sede origen)<br>Recibir copia de los avisos de control (reversas, cierres reabiertos, diferencias de recepción, cambios de permisos) (cualquier sede) |
 | Stock por debajo del mínimo | La regla del sistema (por fecha o estado) | Armar un requerimiento (pedir mercadería al almacén) (sede del alumno o documento)<br>Preparar un envío (cualquier sede) |
 | Requerimiento de una sede (aviso a Logística) | Armar un requerimiento (pedir mercadería al almacén) | Atender requerimientos (verificar la existencia, rechazar y pasar a «Empacando») (cualquier sede) |
@@ -551,6 +551,7 @@ Si un rol reúne **todas** las funciones de la fila, el constructor avisa y pide
 
 Acciones del contexto que no pertenecen a una persona (consultas, ayudas internas, estado de la interfaz):
 
+- `loadNoticeRetention`: Consulta (cómo está la limpieza de avisos; la base pide «Ver la limpieza de avisos»).
 - `can`: Consulta de permisos.
 - `availabilityOf`: Consulta (si la función se ofrece según sus contrapartes).
 - `gateOfSchedule`: Consulta (puerta de verificación antes de la primera asesoría).

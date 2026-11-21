@@ -10,7 +10,7 @@
  */
 import { replaceDraftIds } from '../utils/draftIds';
 import {
-  diffMoney, emptyMoneyRows, type MoneyAction, type MoneyPayload, type MoneyRows, type MoneyState, type MoneyTouched, type StockOp,
+  diffMoney, emptyMoneyRows, movementWithPaymentError, type MoneyAction, type MoneyPayload, type MoneyRows, type MoneyState, type MoneyTouched, type StockOp,
 } from '../utils/moneyDb';
 import type { OpResult, RepoResult } from './orgDirectory';
 
@@ -49,6 +49,9 @@ export async function applyMoney(
 ): Promise<OpResult<MoneyApplied>> {
   const diff = diffMoney(before, after, stock);
   if (diff.error) return fail(diff.error);
+  // Lo que la base también rechaza: un movimiento de caja nuevo con un pago puesto en una acción que no es cobro, matrícula ni reversa de un pago
+  const withPayment = movementWithPaymentError(action, diff.payload.movimientos);
+  if (withPayment) return fail(withPayment);
   if (diff.empty && !agenda) return { ok: true, value: { fresh: emptyMoneyRows(), touched: diff.touched, codes: {} } };
   const saved = await repo.apply(action, agenda ? { ...diff.payload, agenda } : diff.payload);
   if (!saved.ok) return fail(saved.error ?? 'No se pudo guardar.');

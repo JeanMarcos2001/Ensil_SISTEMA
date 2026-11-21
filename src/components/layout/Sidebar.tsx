@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, ChevronRight, ChevronDown, Home, Briefcase, Package, Brain, Users, Settings2, Building2, FileBarChart, ShieldCheck, HelpCircle, LogOut, Plus, X, Mail } from 'lucide-react';
+import { Search, ChevronRight, ChevronDown, Home, Briefcase, Package, Brain, Users, Settings2, Building2, FileBarChart, ShieldCheck, HelpCircle, LogOut, Plus, X } from 'lucide-react';
 import { MODULE_DATA, getAllItemsForModule } from '../../config/modules';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
@@ -9,7 +9,6 @@ import { hasSettingsAccess } from '../../config/settingsSections';
 
 const NAV_ITEMS = [
   { id: 'dashboard', icon: Home, label: 'Dashboard', isDirect: true },
-  { id: 'mensajeria', icon: Mail, label: 'Mensajería', isDirect: true },
   { id: 'operacion', icon: Briefcase, label: 'Operación' },
   { id: 'logistica', icon: Package, label: 'Logística' },
   { id: 'psicopedagogia', icon: Brain, label: 'Psicopedagogía' },
@@ -21,7 +20,7 @@ const NAV_ITEMS = [
 ];
 
 /** Los módulos de un solo ítem (sin submenú) y el ítem cuya función los hace visibles. */
-const DIRECT_ITEM: Record<string, string> = { dashboard: 'Resumen general', mensajeria: 'Mensajería' };
+const DIRECT_ITEM: Record<string, string> = { dashboard: 'Resumen general' };
 
 /** Minúsculas y sin tildes, conservando la longitud (para poder resaltar la coincidencia en el texto original). */
 const fold = (t: string) => [...t].map(c => c.normalize('NFD')[0]).join('').toLowerCase();

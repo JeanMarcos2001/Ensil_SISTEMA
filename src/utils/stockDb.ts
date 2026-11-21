@@ -44,6 +44,8 @@ export interface TransferenciaRow {
   recepcion_fecha: string | null; recibido_por: string | null; habilitar_recepcion_manual: boolean;
   /** Cuándo y quién despachó, y el motivo si se canceló estando en tránsito (migración 0032; una base anterior no trae las columnas). */
   despachado_en?: string | null; despachado_por?: string | null; motivo_cancelacion?: string | null;
+  /** Por qué la sede destino la recibió antes de la fecha de llegada (migración 0034; una base anterior no trae la columna). */
+  recepcion_anticipada_motivo?: string | null;
 }
 export interface IncidenciaRow {
   id: string; fecha: string; doc_tipo: 'Envío' | 'Transferencia'; doc_id: string; articulo_id: string; tipo: ReceptionIncident['type']; cantidad: number;
@@ -159,7 +161,7 @@ export const transferFromRow = (r: TransferenciaRow): Transfer => ({
   internalLogisticsObservation: opt(r.observacion_interna_logistica), eta: opt(r.eta), observation: opt(r.observacion),
   attachments: r.adjuntos && r.adjuntos.length > 0 ? r.adjuntos : undefined, receptionObservation: opt(r.recepcion_observacion), receptionDate: opt(r.recepcion_fecha),
   receivedBy: opt(r.recibido_por), manualEnable: r.habilitar_recepcion_manual || undefined,
-  dispatchedAt: opt(r.despachado_en), dispatchedBy: opt(r.despachado_por), cancelReason: opt(r.motivo_cancelacion),
+  dispatchedAt: opt(r.despachado_en), dispatchedBy: opt(r.despachado_por), cancelReason: opt(r.motivo_cancelacion), earlyReceptionReason: opt(r.recepcion_anticipada_motivo),
 });
 
 /** Lo que se manda a la base de una transferencia (solo los campos que vienen; ver `shipmentPayload`). */

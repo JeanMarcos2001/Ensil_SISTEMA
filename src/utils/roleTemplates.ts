@@ -28,7 +28,7 @@ export interface RoleTemplate {
 const ALL = (functionality: string): string[] => ALL_CAPABILITIES.filter(c => c.functionality === functionality && !c.reserved).map(c => c.id);
 
 const ADMIN_SEDE: string[] = [
-  'dash-resumen:view', 'dash-resumen:view_money', 'msg-mensajeria:view', 'sis-avisos:view',
+  'dash-resumen:view', 'dash-resumen:view_money', 'sis-avisos:view',
   // Matrícula, alumnos y titulares
   'op-matriculas:view', 'op-matriculas:create', 'op-matriculas:renew', 'op-matriculas:documents',
   'op-matriculas:req_drop', 'op-matriculas:req_reactivation', 'op-matriculas:req_program_change', 'op-matriculas:req_transfer',
@@ -53,7 +53,7 @@ const ADMIN_SEDE: string[] = [
 ];
 
 const PSICOPEDAGOGIA: string[] = [
-  'dash-resumen:view', 'msg-mensajeria:view', 'sis-avisos:view',
+  'dash-resumen:view', 'sis-avisos:view',
   'psi-prog:view', 'psi-prog:mark_attendance', 'psi-prog:reg_tracking', 'psi-prog:activity_lead', 'psi-prog:activity_attendance', 'psi-prog:export_schedule',
   'psi-historial:view', 'psi-cronogramas:view', 'psi-recordatorios:view',
   'per-alumnos:view',
@@ -61,7 +61,7 @@ const PSICOPEDAGOGIA: string[] = [
 ];
 
 const ALMACEN: string[] = [
-  'dash-resumen:view', 'msg-mensajeria:view', 'sis-avisos:view', 'org-alcance:all_branches',
+  'dash-resumen:view', 'sis-avisos:view', 'org-alcance:all_branches',
   'log-catalogo:view', 'log-catalogo:create', 'log-catalogo:edit',
   'log-stock:view', 'log-stock:edit_min', 'log-stock:pack', 'log-stock:unpack', 'log-stock:entry',
   'log-envios:view', 'log-envios:create', 'log-envios:edit', 'log-envios:dispatch',
@@ -74,7 +74,7 @@ const ALMACEN: string[] = [
 ];
 
 const ADMIN_GENERAL: string[] = [
-  'dash-resumen:view', 'dash-resumen:view_money', 'msg-mensajeria:view', 'org-alcance:all_branches',
+  'dash-resumen:view', 'dash-resumen:view_money', 'org-alcance:all_branches',
   // Aprueba lo que las sedes piden, y lo que lleva control
   'op-matriculas:view', 'op-matriculas:approve_drop', 'op-matriculas:approve_reactivation', 'op-matriculas:approve_program_change', 'op-matriculas:approve_transfer',
   'op-matriculas:edit_data', 'op-matriculas:extend', 'sis-solicitudes:view',
@@ -93,10 +93,12 @@ const ADMIN_GENERAL: string[] = [
   // Todos los reportes, auditoría y supervisión
   'rep-general:view', 'rep-general:export', 'rep-matriculas:view', 'rep-cartera:view', 'rep-caja:view', 'rep-verificacion:view', 'rep-stock:view', 'rep-psicopedagogia:view', 'rep-personal:view',
   'sis-auditoria:view', 'sis-cierres:view', 'sis-cierres:view_reopenings', 'sis-avisos:view', 'sis-avisos:supervise', 'sis-avisos:fallback',
+  // Cuánto tiempo se conservan los avisos de la campana
+  'cfg-avisos:view', 'cfg-avisos:edit',
 ];
 
 const CONTABILIDAD: string[] = [
-  'dash-resumen:view', 'dash-resumen:view_money', 'msg-mensajeria:view', 'sis-avisos:view', 'org-alcance:all_branches',
+  'dash-resumen:view', 'dash-resumen:view_money', 'sis-avisos:view', 'org-alcance:all_branches',
   'op-pagos:view', 'op-caja:view', 'op-caja-chica:view', 'op-cobranza:view',
   'per-planilla:view', 'per-remuneracion:view',
   'rep-general:view', 'rep-general:export', 'rep-cartera:view', 'rep-caja:view', 'rep-personal:view', 'sis-cierres:view',

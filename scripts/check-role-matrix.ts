@@ -126,7 +126,7 @@ check('El menú de cada cuenta tiene un ítem por cada función de menú que su 
 check('Toda cuenta entra a una pantalla que su rol puede abrir', profiles.every(p => {
   const [, module, item] = p.firstPath.match(/^\/([^/]+)(?:\/(.+))?$/) ?? [];
   const can = (id: string) => p.capabilities.includes(id);
-  return module === 'mensajeria' || module === 'dashboard' ? menuVisible(module, module === 'dashboard' ? 'Resumen general' : 'Mensajería', can) : !!item;
+  return module === 'dashboard' ? menuVisible(module, 'Resumen general', can) : !!item;
 }));
 check('Todo rol de ejemplo entra al Dashboard (todos lo ven)', profiles.every(p => p.firstPath === '/dashboard/resumen-general'));
 check('Ningún Dashboard queda vacío: cada rol tiene indicadores o accesos a su trabajo', profiles.every(p => p.dashboard.cards.length > 0 || p.dashboard.quickLinks.length > 0));

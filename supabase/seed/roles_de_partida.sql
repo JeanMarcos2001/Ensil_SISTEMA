@@ -3,7 +3,7 @@
 --
 -- Cargar: pegar este script en el SQL Editor del proyecto `ensil-sistema` (NO el de la web).
 -- Es seguro repetirlo: un rol que ya existe (mismo id o mismo nombre) se omite junto con sus funciones.
--- Crea 5 roles (ROL-002, ROL-003, ROL-004, ROL-005, ROL-006) con 206 funciones en total.
+-- Crea 5 roles (ROL-002, ROL-003, ROL-004, ROL-005, ROL-006) con 203 funciones en total.
 
 with nuevos as (
   insert into public.roles (id, nombre, descripcion, estado, plantilla_id, limite_cuentas_por_sede, riesgos_aceptados)
@@ -32,7 +32,6 @@ from (values
     ('ROL-002', 'log-transfer:dispatch'),
     ('ROL-002', 'log-transfer:receive'),
     ('ROL-002', 'log-transfer:view'),
-    ('ROL-002', 'msg-mensajeria:view'),
     ('ROL-002', 'op-caja-chica:count'),
     ('ROL-002', 'op-caja-chica:reg_movement'),
     ('ROL-002', 'op-caja-chica:view'),
@@ -81,7 +80,6 @@ from (values
     ('ROL-002', 'sis-avisos:view'),
     ('ROL-002', 'sis-cierres:view'),
     ('ROL-003', 'dash-resumen:view'),
-    ('ROL-003', 'msg-mensajeria:view'),
     ('ROL-003', 'per-alumnos:view'),
     ('ROL-003', 'psi-cronogramas:view'),
     ('ROL-003', 'psi-historial:view'),
@@ -116,11 +114,12 @@ from (values
     ('ROL-004', 'log-stock:view'),
     ('ROL-004', 'log-transfer:receive'),
     ('ROL-004', 'log-transfer:view'),
-    ('ROL-004', 'msg-mensajeria:view'),
     ('ROL-004', 'org-alcance:all_branches'),
     ('ROL-004', 'rep-general:view'),
     ('ROL-004', 'rep-stock:view'),
     ('ROL-004', 'sis-avisos:view'),
+    ('ROL-005', 'cfg-avisos:edit'),
+    ('ROL-005', 'cfg-avisos:view'),
     ('ROL-005', 'com-niveles:create'),
     ('ROL-005', 'com-niveles:delete'),
     ('ROL-005', 'com-niveles:edit'),
@@ -149,7 +148,6 @@ from (values
     ('ROL-005', 'dash-resumen:view_money'),
     ('ROL-005', 'log-catalogo:edit_price'),
     ('ROL-005', 'log-catalogo:view'),
-    ('ROL-005', 'msg-mensajeria:view'),
     ('ROL-005', 'op-caja-chica:config'),
     ('ROL-005', 'op-caja-chica:reopen_box'),
     ('ROL-005', 'op-caja-chica:reverse_movement'),
@@ -210,7 +208,6 @@ from (values
     ('ROL-005', 'sis-solicitudes:view'),
     ('ROL-006', 'dash-resumen:view'),
     ('ROL-006', 'dash-resumen:view_money'),
-    ('ROL-006', 'msg-mensajeria:view'),
     ('ROL-006', 'op-caja-chica:view'),
     ('ROL-006', 'op-caja:view'),
     ('ROL-006', 'op-cobranza:view'),

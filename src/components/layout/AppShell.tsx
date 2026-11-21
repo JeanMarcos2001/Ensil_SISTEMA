@@ -30,7 +30,6 @@ import { Transfers } from '../../pages/logistics/Transfers';
 import { Receptions } from '../../pages/logistics/Receptions';
 import { Kardex } from '../../pages/logistics/Kardex';
 import { Adjustments } from '../../pages/logistics/Adjustments';
-import { Messaging } from '../../pages/Messaging';
 import { Schedule } from '../../pages/psychopedagogy/Schedule';
 import { StudentHistory } from '../../pages/psychopedagogy/StudentHistory';
 import { PendingRequests } from '../../pages/system/PendingRequests';
@@ -98,11 +97,9 @@ export function AppShell() {
 
   const renderContent = () => {
     // Una pantalla solo se abre si el rol tiene su función (también por la barra de direcciones)
-    const menuItem = activeModule === 'mensajeria' ? 'Mensajería' : activeItem;
-    if (!menuVisible(activeModule, menuItem, can)) return <NoAccess moduleId={activeModule} item={menuItem} />;
+    if (!menuVisible(activeModule, activeItem, can)) return <NoAccess moduleId={activeModule} item={activeItem} />;
 
     if (activeModule === 'dashboard') return <Dashboard />;
-    if (activeModule === 'mensajeria') return <Messaging />;
     
     // Reportes: se resuelven antes que las pantallas operativas porque comparten nombre (Matrículas, Caja, Stock…)
     if (activeModule === 'reportes') {
@@ -179,7 +176,7 @@ export function AppShell() {
     <div className="flex flex-col h-screen w-full bg-surface overflow-hidden font-sans">
       <Topbar 
         title={activeItem} 
-        breadcrumb={['ENSIL', MODULE_DATA[activeModule]?.title ?? (activeModule === 'mensajeria' ? 'Mensajería' : activeModule.charAt(0).toUpperCase() + activeModule.slice(1)), activeItem]} 
+        breadcrumb={['ENSIL', MODULE_DATA[activeModule]?.title ?? (activeModule.charAt(0).toUpperCase() + activeModule.slice(1)), activeItem]} 
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
       />

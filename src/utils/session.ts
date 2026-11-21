@@ -98,10 +98,9 @@ export const activeAccount = (users: User[], userId: string | null): User | null
 
 const MODULE_ORDER = ['operacion', 'logistica', 'psicopedagogia', 'personas', 'configuracion', 'organizacion', 'reportes', 'sistema'];
 
-/** La primera pantalla a la que puede entrar la cuenta: Dashboard, Mensajería o el primer ítem del menú que su rol ve. */
+/** La primera pantalla a la que puede entrar la cuenta: el Dashboard o el primer ítem del menú que su rol ve. */
 export function firstPathFor(can: (capabilityId: string) => boolean): string {
   if (menuVisible('dashboard', 'Resumen general', can)) return '/dashboard/resumen-general';
-  if (menuVisible('mensajeria', 'Mensajería', can)) return '/mensajeria';
   for (const moduleId of MODULE_ORDER) {
     const item = getAllItemsForModule(moduleId).find(i => !(moduleId === 'sistema' && i === 'Ayuda') && menuVisible(moduleId, i, can));
     if (item) return `/${moduleId}/${slugify(item)}`;

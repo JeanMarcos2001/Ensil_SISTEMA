@@ -154,7 +154,7 @@ export function menuPreview(selected: Iterable<string>): { modules: MenuPreviewM
   const modules: MenuPreviewModule[] = Object.entries(MODULE_DATA)
     .map(([id, m]) => ({ id, title: m.title, items: m.groups.flatMap(g => g.items).filter(item => menuCapabilityOf(id, item) !== undefined && menuVisible(id, item, can)) }))
     .filter(m => m.items.length > 0);
-  // Los módulos de un solo ítem que no están en `MODULE_DATA` (Mensajería) van después del Dashboard
+  // Los módulos de un solo ítem que no están en `MODULE_DATA` (hoy no hay ninguno; Mensajería se retiró el 2026-11-21) van después del Dashboard
   const direct = menuCapabilities().filter(m => !(m.module in MODULE_DATA) && can(m.capability)).map(m => ({ id: m.module, title: m.item, items: [m.item] }));
   modules.splice(modules[0]?.id === 'dashboard' ? 1 : 0, 0, ...direct);
   return { modules, settings: hasSettingsAccess(can) };

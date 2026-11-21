@@ -69,7 +69,7 @@ const mappedKeys = mapped.map(key);
 check('Ningún ítem del menú se repite en el registro', new Set(mappedKeys).size === mappedKeys.length, list(mappedKeys.filter((x, i) => mappedKeys.indexOf(x) !== i)));
 const missingMenu = menuItems.filter(m => !mappedKeys.includes(key(m)) && !(key(m) in MENU_WITHOUT_CAPABILITY));
 check('Todo ítem del menú tiene su función «ver»', missingMenu.length === 0, list(missingMenu.map(key)));
-const extraMenu = mapped.filter(m => m.module !== 'mensajeria' && !menuItems.some(x => key(x) === key(m)));
+const extraMenu = mapped.filter(m => !menuItems.some(x => key(x) === key(m)));
 check('Toda función con menú apunta a un ítem que existe', extraMenu.length === 0, list(extraMenu.map(key)));
 check('Las excepciones del menú siguen siendo ítems reales', Object.keys(MENU_WITHOUT_CAPABILITY).every(k => menuItems.some(m => key(m) === k)));
 check('Las funciones con menú son de tipo «ver» o «configurar»', ALL_CAPABILITIES.filter(c => c.menu).every(c => c.kind === 'ver' || c.kind === 'configurar'));
