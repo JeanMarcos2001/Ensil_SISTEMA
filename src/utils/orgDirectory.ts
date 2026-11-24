@@ -10,6 +10,7 @@
  */
 import type { Branch, Company, Warehouse } from '../context/DataContext';
 import { warehouseDefinitionError } from './logisticsRoutes';
+import { branchCodeErrors } from './matriculaNumber';
 
 export const RUC_PATTERN = /^\d{11}$/;
 /** Igual que la restricción de `sedes.id`: el código `FIL-NNN` lo asigna el sistema (nadie lo escribe). */
@@ -43,6 +44,9 @@ export interface SedeRow {
   correo: string | null;
   responsable_id: string | null;
   observaciones: string | null;
+  /** Orden en la ciudad (0 = sede principal) y código de ciudad (2 dígitos): juntos son el código de sede que abre el número de matrícula. */
+  orden_ciudad: number | null;
+  codigo_ciudad: string | null;
 }
 
 export interface AlmacenRow {
@@ -86,15 +90,17 @@ export const branchFromRow = (r: SedeRow): Branch => ({
   id: r.id, name: r.nombre, company: '', companyId: r.empresa_id ?? undefined, status: status(r.estado), address: r.direccion,
   reference: r.referencia ?? '', department: r.departamento, province: r.provincia, district: r.distrito,
   phoneFixed: r.telefono_fijo ?? '', phoneMobile: r.telefono_movil ?? '', email: r.correo ?? '', responsibleId: r.responsable_id ?? undefined, observations: r.observaciones ?? '',
+  ...(r.orden_ciudad !== null && r.orden_ciudad !== undefined ? { cityOrder: r.orden_ciudad } : {}), ...(r.codigo_ciudad ? { cityCode: r.codigo_ciudad } : {}),
 });
 
 export const branchToRow = (b: Branch): SedeRow => ({
   id: b.id.trim(), nombre: b.name.trim(), empresa_id: b.companyId ?? null, estado: b.status, direccion: b.address.trim(),
   referencia: orNull(b.reference), departamento: b.department.trim(), provincia: b.province.trim(), distrito: b.district.trim(),
   telefono_fijo: orNull(b.phoneFixed), telefono_movil: orNull(b.phoneMobile), correo: orNull(b.email), responsable_id: orNull(b.responsibleId), observaciones: orNull(b.observations),
+  orden_ciudad: b.cityOrder ?? null, codigo_ciudad: orNull(b.cityCode),
 });
 
-/** Solo los campos que cambian. El código y la empresa de una filial no se cambian después de crearla. */
+/** Solo los campos que cambian. El código `FIL-NNN` y la empresa de una filial no se cambian después de crearla (el código de sede sí, mientras ninguna matrícula lo use). */
 export function branchPatchToRow(p: Partial<Branch>): Partial<SedeRow> {
   const row: Partial<SedeRow> = {};
   if (p.name !== undefined) row.nombre = p.name.trim();
@@ -108,6 +114,8 @@ export function branchPatchToRow(p: Partial<Branch>): Partial<SedeRow> {
   if (p.phoneMobile !== undefined) row.telefono_movil = orNull(p.phoneMobile);
   if (p.email !== undefined) row.correo = orNull(p.email);
   if (p.observations !== undefined) row.observaciones = orNull(p.observations);
+  // El código de sede va y viene en pareja (o los dos o ninguno); la base impide cambiarlo si una matrícula ya lo usa
+  if ('cityOrder' in p || 'cityCode' in p) { row.orden_ciudad = p.cityOrder ?? null; row.codigo_ciudad = orNull(p.cityCode); }
   return row;
 }
 
@@ -177,13 +185,14 @@ export function companyFieldErrors(
 }
 
 /**
- * Errores por campo de una filial (claves: `companyId`, `name`, `address`, `department`, `province`, `district`, `email`).
- * El código no se valida: lo asigna el sistema. Al crear se revisa la empresa (debe existir y estar activa); al editar (`selfId`) la
- * empresa no cambia y no se vuelve a revisar.
+ * Errores por campo de una filial (claves: `companyId`, `name`, `address`, `department`, `province`, `district`, `email`, `cityOrder`, `cityCode`).
+ * El código `FIL-NNN` no se valida: lo asigna el sistema. Al crear se revisa la empresa (debe existir y estar activa); al editar (`selfId`) la
+ * empresa no cambia y no se vuelve a revisar. El código de sede (`cityOrder` + `cityCode`) es opcional pero va completo o no va, es único entre todas
+ * las sedes y una ciudad tiene una sola sede principal (`utils/matriculaNumber.ts`).
  */
 export function branchFieldErrors(
   input: Partial<Branch>,
-  branches: Pick<Branch, 'id' | 'name'>[],
+  branches: Pick<Branch, 'id' | 'name' | 'cityOrder' | 'cityCode' | 'department'>[],
   companies: Pick<Company, 'id' | 'status'>[],
   selfId?: string,
 ): FieldErrors {
@@ -205,6 +214,7 @@ export function branchFieldErrors(
   if (!(input.district ?? '').trim()) errors.district = 'El distrito es obligatorio.';
   const email = (input.email ?? '').trim();
   if (email && !EMAIL_PATTERN.test(email)) errors.email = 'Formato de correo inválido.';
+  Object.assign(errors, branchCodeErrors({ cityOrder: input.cityOrder, cityCode: input.cityCode }, branches, selfId));
   return errors;
 }
 
@@ -253,7 +263,7 @@ export function dbErrorMessage(e: DbErrorLike | null | undefined): string {
     if (t.includes('empresas_ruc_key')) return 'Este RUC ya está registrado en otra empresa.';
     if (t.includes('sedes_id_unico') || t.includes('sedes_pkey')) return 'Este código ya está en uso.';
     if (t.includes('sedes_nombre_unico')) return 'Ya existe una filial con ese nombre.';
-    if (t.includes('almacenes_nombre_unico')) return 'Ya existe un almacén con ese nombre.';
+    if (t.includes('sedes_codigo_sede_unico')) return 'Ese código de sede ya lo tiene otra sede (cada sede tiene el suyo y una ciudad tiene una sola sede principal, la de orden 0).';    if (t.includes('almacenes_nombre_unico')) return 'Ya existe un almacén con ese nombre.';
     if (t.includes('roles_nombre_unico')) return 'Ya existe un rol con este nombre.';
     if (t.includes('personal_documento_unico')) return 'Este documento ya está registrado en el personal.';
     if (t.includes('personal_codigo_key')) return 'Este código de personal ya está en uso.';
@@ -273,6 +283,7 @@ export function dbErrorMessage(e: DbErrorLike | null | undefined): string {
   if (e.code === '23514') {
     if (t.includes('empresas_ruc_check')) return 'El RUC debe tener exactamente 11 dígitos numéricos.';
     if (t.includes('sedes_id_check')) return 'El código debe tener de 2 a 20 caracteres: letras, números, guion o guion bajo, sin espacios.';
+    if (t.includes('sedes_codigo_sede')) return 'El código de sede son 2 campos: el orden en la ciudad (un dígito del 0 al 9) y el código de ciudad (2 dígitos). Complete los dos o ninguno.';
     if (t.includes('asignaciones_almacen_solo_logistica')) return 'En el almacén central solo se trabaja en el área «Logística».';
     return 'Algún dato no cumple el formato que exige la base de datos.';
   }

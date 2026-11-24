@@ -15,9 +15,16 @@ import { useData } from '../../context/DataContext';
 import { Branch } from '../../context/DataContext';
 import { OrgDbNotice } from '../../components/organization/OrgDbNotice';
 import { branchFieldErrors } from '../../utils/orgDirectory';
+import { branchCodeInUse, branchCodeOf, branchCodeWarnings } from '../../utils/matriculaNumber';
+
+const CITY_ORDER_OPTIONS = [
+  { value: '', label: 'Sin código' },
+  { value: '0', label: '0 · Principal' },
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ value: String(n), label: `${n} · Otra sede` })),
+];
 
 export function Branches() {
-  const { branches, companies, orgDirectory, addBranch, updateBranch, can } = useData();
+  const { branches, companies, orgDirectory, addBranch, updateBranch, can, enrollments } = useData();
   const [saving, setSaving] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -145,6 +152,11 @@ export function Branches() {
     ...companies.filter(c => c.status === 'Activo').map(c => ({ value: c.id, label: c.name }))
   ];
 
+  // El código de sede abre el número de toda matrícula de la sede: mientras alguna matrícula lo use no se cambia (la base lo vuelve a comprobar con TODAS las matrículas)
+  const savedCode = selectedBranch ? branchCodeOf(selectedBranch) : null;
+  const codeLocked = !!savedCode && branchCodeInUse(savedCode, enrollments.map(e => e.id));
+  const codeWarnings = branchCodeWarnings(formData, branches, selectedBranch?.id);
+
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
@@ -198,6 +210,7 @@ export function Branches() {
             <thead className="text-xs text-text-secondary uppercase bg-surface-muted/50 sticky top-0 z-10">
               <tr>
                 <th className="px-6 py-3 font-medium">Código</th>
+                <th className="px-6 py-3 font-medium">Código de sede</th>
                 <th className="px-6 py-3 font-medium">Filial</th>
                 <th className="px-6 py-3 font-medium">Ubicación</th>
                 <th className="px-6 py-3 font-medium">Empresa</th>
@@ -209,6 +222,7 @@ export function Branches() {
               {paginatedBranches.map((branch) => (
                 <tr key={branch.id} className="hover:bg-surface-muted/50 transition-colors group even:bg-surface-muted/30">
                   <td className="px-6 py-3 font-mono text-xs text-text-secondary">{branch.id}</td>
+                  <td className="px-6 py-3 font-mono text-xs text-text-secondary">{branchCodeOf(branch) ?? <span className="text-warning-text" title="Sin código de sede no puede matricular">Sin código</span>}</td>
                   <td className="px-6 py-3">
                     <div className="flex flex-col">
                       <span className="font-medium text-text-primary flex items-center gap-2">
@@ -242,7 +256,7 @@ export function Branches() {
               ))}
               {orgDirectory.status === 'ready' && filteredBranches.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-6 py-10 text-center text-sm text-text-muted">
+                  <td colSpan={7} className="px-6 py-10 text-center text-sm text-text-muted">
                     {branches.length === 0 ? 'Aún no hay filiales guardadas. Cree la primera con «Nueva Filial».' : 'Ninguna filial coincide con la búsqueda.'}
                   </td>
                 </tr>
@@ -333,12 +347,49 @@ export function Branches() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-text-secondary">Nombre de Filial</label>
-              <Input 
+              <Input
                 placeholder="Ej. Sede Central San Isidro"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 error={errors.name}
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-text-secondary">Orden en la ciudad</label>
+                  <Select
+                    options={CITY_ORDER_OPTIONS}
+                    value={formData.cityOrder === undefined ? '' : String(formData.cityOrder)}
+                    onChange={(e) => setFormData({ ...formData, cityOrder: e.target.value === '' ? undefined : Number(e.target.value) })}
+                    error={errors.cityOrder}
+                    disabled={codeLocked}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-text-secondary">Código de ciudad (2 dígitos)</label>
+                  <Input
+                    placeholder="Ej. 10"
+                    inputMode="numeric"
+                    maxLength={2}
+                    value={formData.cityCode ?? ''}
+                    onChange={(e) => setFormData({ ...formData, cityCode: e.target.value.replace(/\D/g, '').slice(0, 2) || undefined })}
+                    error={errors.cityCode}
+                    disabled={codeLocked}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-text-secondary">Código de sede</label>
+                  <Input value={branchCodeOf(formData) ?? ''} placeholder="Sin código" disabled />
+                </div>
+              </div>
+              <p className="text-[10px] text-text-muted">
+                Son los 3 primeros dígitos del número de toda matrícula que se haga en esta sede (ej. 010 + 2001 = 0102001). Orden 0 = la sede principal de la ciudad (la más importante); las sedes
+                de una misma ciudad comparten el código de ciudad. Sin código completo la sede no puede matricular.
+                {codeLocked ? ' Ya hay matrículas con este código: no se puede cambiar.' : ' Se puede corregir mientras ninguna matrícula lo use; después no se modifica.'}
+              </p>
+              {codeWarnings.map(w => <p key={w} className="text-xs text-warning-text">{w}</p>)}
             </div>
 
             {errors.form && <p className="text-xs text-danger-text">{errors.form}</p>}
@@ -542,6 +593,10 @@ export function Branches() {
               <div className="space-y-1">
                 <span className="text-[10px] text-text-muted uppercase tracking-wider font-bold">Contacto</span>
                 <p className="text-sm font-medium text-text-primary">{selectedBranch.phoneMobile || selectedBranch.phoneFixed || 'N/A'}</p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-[10px] text-text-muted uppercase tracking-wider font-bold">Código de sede (abre el número de matrícula)</span>
+                <p className="text-sm font-medium text-text-primary font-mono">{branchCodeOf(selectedBranch) ?? 'Sin código: no puede matricular'}</p>
               </div>
             </div>
 

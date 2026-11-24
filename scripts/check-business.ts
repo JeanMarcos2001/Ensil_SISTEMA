@@ -290,15 +290,17 @@ check('Contrato: qué falta para generarlo', documentProblems('contract', docCtx
   && documentProblems('contract', docCtx({ enrollment: dropped() })).some(p => /activas/.test(p)));
 check('Un menor sin titular no puede ser su propio contratante', documentProblems('contract', docCtx({ guardians: [], student: student({ birthDate: '2014-01-01', address: 'Calle' }) })).some(p => /menor de edad/.test(p)) && documentProblems('contract', docCtx({ guardians: [], student: student({ birthDate: '1996-01-01', address: 'Calle' }) })).length === 0);
 check('La ficha solo exige tener al alumno', documentProblems('ficha', docCtx({ student: undefined })).length === 1 && documentProblems('ficha', docCtx({ plan: undefined, company: undefined })).length === 0);
-check('Numeración y versión: nuevo (número borrador, la base asigna el definitivo), igual, cambió', (() => {
+check('Numeración y versión: el número del documento es el de la matrícula (ya no CTR-/FIC-); igual no cambia, cambió sube la versión y conserva el número', (() => {
   const built = buildContractDocument(docCtx());
   const first = issueDocument('contract', undefined, built, 'Ana', '2026-10-23T10:00:00Z');
   const same = issueDocument('contract', first, built, 'Ana', '2026-10-24T10:00:00Z');
   const changed = buildContractDocument(docCtx({ plan: basePlan({ total: 900, installments: basePlan().installments.slice(0, 3) }) }));
   const second = issueDocument('contract', { ...first, signedAt: '2026-10-23', signedFile: 'x.pdf' }, changed, 'Ana', '2026-10-25T10:00:00Z');
   const other = issueDocument('contract', undefined, built, 'Ana', '2026-10-25T10:00:00Z');
-  return /^CTR-2026-~\d+~$/.test(first.number) && first.version === 1 && same === first && second.number === first.number && second.version === 2 && !second.signedAt
-    && /^CTR-2026-~\d+~$/.test(other.number) && other.number !== first.number;
+  const ficha = issueDocument('ficha', undefined, buildFichaDocument(docCtx()), 'Ana', '2026-10-25T10:00:00Z');
+  const legacy = issueDocument('contract', { ...first, number: 'CTR-2026-001' }, changed, 'Ana', '2026-10-25T10:00:00Z');
+  return first.number === built.enrollmentId && built.enrollmentId === docCtx().enrollment.id && first.version === 1 && same === first && second.number === first.number && second.version === 2 && !second.signedAt
+    && other.number === first.number && ficha.number === first.number && legacy.number === 'CTR-2026-001' && !/CTR-|FIC-/.test(first.number);
 })());
 check('Estado del documento y alertas', (() => {
   const built = buildContractDocument(docCtx());
@@ -318,7 +320,9 @@ check('Firma: documento vigente, fecha y archivo', (() => {
 check('El HTML del documento escapa el texto y trae número y firmas', (() => {
   const d = buildFichaDocument(docCtx({ enrollment: enrollment({ observation: '<script>x</script>' }) }));
   const html = documentHtml(d, { number: 'FIC-2026-001', version: 2, generatedAt: '2026-10-23T10:00:00Z', generatedBy: 'Ana', fingerprint: 'x' });
-  return !html.includes('<script>') && html.includes('&lt;script&gt;') && html.includes('FIC-2026-001') && html.includes('versión 2') && html.includes('class="sign"');
+  const num = documentHtml(buildContractDocument(docCtx()), { number: '0730051', version: 1, generatedAt: '2026-10-23T10:00:00Z', generatedBy: 'Ana', fingerprint: 'x' });
+  return !html.includes('<script>') && html.includes('&lt;script&gt;') && html.includes('FIC-2026-001') && html.includes('versión 2') && html.includes('class="sign"')
+    && html.includes('Ficha N.º FIC-2026-001') && num.includes('Contrato N.º 0730051 · versión 1');
 })());
 
 // ================================================================ Cobranza: política, mora, recordatorios, cartera

@@ -26,34 +26,34 @@ El almacén central pertenece a **SILEE**, igual que Los Olivos.
 
 ## Sedes cargadas (16)
 
-El código `FIL-NNN` lo asigna el sistema a continuación del mayor que exista (Los Olivos y Piura ya existían).
+El código `FIL-NNN` lo asigna el sistema a continuación del mayor que exista (Los Olivos y Piura ya existían). El **código de sede** (3 dígitos) es el que abre el número de toda matrícula de la sede: ver `docs/CODIGOS_DE_SEDE.md`.
 
-| Código | Sede | Empresa | Departamento | Provincia | Distrito | Dirección | Referencia | Teléfono fijo | Teléfono móvil |
-|---|---|---|---|---|---|---|---|---|---|
-| `FIL-001` | **Los Olivos** | SILEE E.I.R.L. | Lima | Lima | Los Olivos | Carlos Monge Jr. #233 | Espalda cdra. 4 Av. Izaguirre | 01-7504687 | 960508686 |
-| `FIL-002` | **Piura** | ENSIL EVOLUTION S.R.L. | Piura | Piura | Piura | Av. Los Cocos Mz. N Lt. 1 Urbanización Club Grau | Costado de la Biblioteca Municipal de Piura | 073-554090 | 933732053 |
-| `FIL-003` | **Chiclayo** | ENSIL EVOLUTION S.R.L. | Lambayeque | Chiclayo | Chiclayo | Calle Andalucía #150 Urb. san juan | Altura del Hotel Tumbas Reales | 074-525632 | 905464734 |
-| `FIL-004` | **Cajamarca** | ENSIL EVOLUTION S.R.L. | Cajamarca | Cajamarca | Cajamarca | Jr. Guadalupe #466 | Huánuco y Silva Santiesteban | 076-772573 | 933722476 |
-| `FIL-005` | **Trujillo** | SILEE E.I.R.L. | La Libertad | Trujillo | Trujillo | San Martín #150 | Frente al Club Libertad | — | 928140527 |
-| `FIL-006` | **San Isidro** | ENSIL EVOLUTION S.R.L. | Lima | Lima | San Isidro | Calle Francisco de Zela #2575 | 1/2 cdra. del Touring | — | 960508686 |
-| `FIL-007` | **Huancayo** | ENSIL INT. E.I.R.L. | Junín | Huancayo | El Tambo | Jr. Arequipa #218 | Complejo Salesiano Sta. Rosa | 064-419923 | 992195898 |
-| `FIL-008` | **Puno** | ENSIL INT. E.I.R.L. | Puno | Puno | Puno | Jr. Moquegua #422 (2° piso) | Frente al Restaurante Tamis | 051-352969 | 961274101 |
-| `FIL-009` | **Juliaca** | ENSIL EVOLUTION S.R.L. | Puno | San Román | Juliaca | Jr. Bolívar #329 | Costado del Mía Market | — | 913632393 |
-| `FIL-010` | **Arequipa** | ENSIL EVOLUTION S.R.L. | Arequipa | Arequipa | Cayma | Urbanización León XIII M 60 - A, CAYMA | A media cuadra de la Clínica García Braganini | 054-325886 | 980756620 |
-| `FIL-011` | **Cusco Magisterio** | ENSIL REVOLUTION S.A.C. | Cusco | Cusco | Cusco | Parque Amauta #210 Urb. Magisterio | A 2 casas de Caprichos | 084-782957 | 953802527 |
-| `FIL-012` | **Cusco Marcavalle** | EDITORIAL ENSIL DE LAS AMERICAS TACNA | Cusco | Cusco | Wanchaq | Emilio Balcay #27 Urb. Cerveceros | Paradero Marcavalle | — | 922477489 |
-| `FIL-013` | **Tacna** | EDITORIAL ENSIL DE LAS AMERICAS TACNA | Tacna | Tacna | Tacna | Av. Venezuela # 144 | Frente al Parque Villa Hermosa | 052-638072 | 933746179 |
-| `FIL-014` | **Huaraz** | ENSIL INT. E.I.R.L. | Áncash | Huaraz | Huaraz | Jr. Larrea y Laredo #796 | Frente al Parque El Encuentro | — | 933741997 |
-| `FIL-015` | **Ica** | ENSIL INT. E.I.R.L. | Ica | Ica | Ica | Av. San Martín #507 | Al costado de Serpost | — | 936770444 |
-| `FIL-016` | **Ayacucho** | ENSIL INT. E.I.R.L. | Ayacucho | Huamanga | Ayacucho | Jr. Las Gardenias Mz K Teniente 14 | Urb. Mariscal Cáceres | — | 925846402 |
+| Código | Código de sede | Sede | Empresa | Departamento | Provincia | Distrito | Dirección | Referencia | Teléfono fijo | Teléfono móvil |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `FIL-001` | **110** | **Los Olivos** | SILEE E.I.R.L. | Lima | Lima | Los Olivos | Carlos Monge Jr. #233 | Espalda cdra. 4 Av. Izaguirre | 01-7504687 | 960508686 |
+| `FIL-002` | **073** | **Piura** | ENSIL EVOLUTION S.R.L. | Piura | Piura | Piura | Av. Los Cocos Mz. N Lt. 1 Urbanización Club Grau | Costado de la Biblioteca Municipal de Piura | 073-554090 | 933732053 |
+| `FIL-003` | **074** | **Chiclayo** | ENSIL EVOLUTION S.R.L. | Lambayeque | Chiclayo | Chiclayo | Calle Andalucía #150 Urb. san juan | Altura del Hotel Tumbas Reales | 074-525632 | 905464734 |
+| `FIL-004` | **076** | **Cajamarca** | ENSIL EVOLUTION S.R.L. | Cajamarca | Cajamarca | Cajamarca | Jr. Guadalupe #466 | Huánuco y Silva Santiesteban | 076-772573 | 933722476 |
+| `FIL-005` | **044** | **Trujillo** | SILEE E.I.R.L. | La Libertad | Trujillo | Trujillo | San Martín #150 | Frente al Club Libertad | — | 928140527 |
+| `FIL-006` | **010** | **San Isidro** | ENSIL EVOLUTION S.R.L. | Lima | Lima | San Isidro | Calle Francisco de Zela #2575 | 1/2 cdra. del Touring | — | 960508686 |
+| `FIL-007` | **064** | **Huancayo** | ENSIL INT. E.I.R.L. | Junín | Huancayo | El Tambo | Jr. Arequipa #218 | Complejo Salesiano Sta. Rosa | 064-419923 | 992195898 |
+| `FIL-008` | **051** | **Puno** | ENSIL INT. E.I.R.L. | Puno | Puno | Puno | Jr. Moquegua #422 (2° piso) | Frente al Restaurante Tamis | 051-352969 | 961274101 |
+| `FIL-009` | **151** | **Juliaca** | ENSIL EVOLUTION S.R.L. | Puno | San Román | Juliaca | Jr. Bolívar #329 | Costado del Mía Market | — | 913632393 |
+| `FIL-010` | **054** | **Arequipa** | ENSIL EVOLUTION S.R.L. | Arequipa | Arequipa | Cayma | Urbanización León XIII M 60 - A, CAYMA | A media cuadra de la Clínica García Braganini | 054-325886 | 980756620 |
+| `FIL-011` | **084** | **Cusco Magisterio** | ENSIL REVOLUTION S.A.C. | Cusco | Cusco | Cusco | Parque Amauta #210 Urb. Magisterio | A 2 casas de Caprichos | 084-782957 | 953802527 |
+| `FIL-012` | **184** | **Cusco Marcavalle** | EDITORIAL ENSIL DE LAS AMERICAS TACNA | Cusco | Cusco | Wanchaq | Emilio Balcay #27 Urb. Cerveceros | Paradero Marcavalle | — | 922477489 |
+| `FIL-013` | **052** | **Tacna** | EDITORIAL ENSIL DE LAS AMERICAS TACNA | Tacna | Tacna | Tacna | Av. Venezuela # 144 | Frente al Parque Villa Hermosa | 052-638072 | 933746179 |
+| `FIL-014` | **043** | **Huaraz** | ENSIL INT. E.I.R.L. | Áncash | Huaraz | Huaraz | Jr. Larrea y Laredo #796 | Frente al Parque El Encuentro | — | 933741997 |
+| `FIL-015` | **056** | **Ica** | ENSIL INT. E.I.R.L. | Ica | Ica | Ica | Av. San Martín #507 | Al costado de Serpost | — | 936770444 |
+| `FIL-016` | **066** | **Ayacucho** | ENSIL INT. E.I.R.L. | Ayacucho | Huamanga | Ayacucho | Jr. Las Gardenias Mz K Teniente 14 | Urb. Mariscal Cáceres | — | 925846402 |
 
 ## Sede pendiente: NO cargar todavía
 
-| Sede | Empresa | Departamento | Provincia | Distrito | Dirección | Referencia | Teléfono móvil |
-|---|---|---|---|---|---|---|---|
-| **Ilo** | — (sin definir) | Moquegua | Ilo | Ilo | Calle Chile N°146 | A pocos minutos del malecón costero y zonas comerciales de Ilo | 981 116 176 (en la web, con espacios; al cargarla se escribe junto: 981116176) |
+| Código de sede | Sede | Empresa | Departamento | Provincia | Distrito | Dirección | Referencia | Teléfono móvil |
+|---|---|---|---|---|---|---|---|---|
+| **053** | **Ilo** | — (sin definir) | Moquegua | Ilo | Ilo | Calle Chile N°146 | A pocos minutos del malecón costero y zonas comerciales de Ilo | 981 116 176 (en la web, con espacios; al cargarla se escribe junto: 981116176) |
 
-Cuando se defina su empresa: agregarla al final de la lista de sedes de `src/data/realOrg.ts`, regenerar y cargar.
+Cuando se defina su empresa: agregarla al final de la lista de sedes de `src/data/realOrg.ts` (con su código de sede 053), regenerar y cargar.
 
 ## Lo que la web guarda y el sistema (todavía) no
 

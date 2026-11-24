@@ -35,6 +35,7 @@ export const seedWarehouses = (): Warehouse[] => [
 export const seedBranches = (): Branch[] => REAL_BRANCHES.map(b => ({
   id: realBranchId(b.name), name: b.name, company: realCompanyName(b.ruc), companyId: realCompanyId(b.ruc), status: 'Activo' as const,
   address: b.address, reference: b.reference, department: b.department, province: b.province, district: b.district,
+  cityOrder: b.cityOrder, cityCode: b.cityCode,
   ...(b.phoneFixed ? { phoneFixed: b.phoneFixed } : {}), ...(b.phoneMobile ? { phoneMobile: b.phoneMobile } : {}),
 }));
 

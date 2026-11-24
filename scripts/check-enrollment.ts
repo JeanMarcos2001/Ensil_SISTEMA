@@ -22,8 +22,8 @@ const check = (name: string, ok: boolean, detail = '') => {
 
 // ---------- Catálogos de prueba (mismas reglas que la semilla)
 const branches: Branch[] = [
-  { id: 'FIL-AYA', name: 'Ayacucho', company: 'X', status: 'Activo', address: '', department: '', province: '', district: '' },
-  { id: 'FIL-002', name: 'Piura', company: 'X', status: 'Activo', address: '', department: '', province: '', district: '' },
+  { id: 'FIL-AYA', name: 'Ayacucho', company: 'X', status: 'Activo', address: '', department: '', province: '', district: '', cityOrder: 0, cityCode: '66' },
+  { id: 'FIL-002', name: 'Piura', company: 'X', status: 'Activo', address: '', department: '', province: '', district: '', cityOrder: 0, cityCode: '73' },
 ];
 const leadSources: LeadSource[] = [{ id: 'L1', name: 'Facebook', status: 'active' }];
 const staff: Staff[] = [
@@ -120,7 +120,7 @@ const build = (d: EnrollmentDraft, c = catalogs(), s = empty) => buildEnrollment
   const r = build(d);
   check('Caso 1: se guarda', r.ok, r.error);
   const b = r.batch!;
-  check('Caso 1: matrícula con código BORRADOR del año (la base asigna el definitivo) y verificación Pendiente', /^MAT-2026-~\d+~$/.test(b.enrollments[0].id) && b.enrollments[0].verificationStatus === 'Pendiente');
+  check('Caso 1: matrícula con código BORRADOR (la base asigna el número: código de su sede + correlativo nacional) y verificación Pendiente', /^MAT-~\d+~$/.test(b.enrollments[0].id) && b.enrollments[0].verificationStatus === 'Pendiente');
   check('Caso 1: guarda programId, levelId y branchId (compatible con Verificación)',
     b.enrollments[0].programId === 'KIDS' && b.enrollments[0].levelId === 'K1' && b.enrollments[0].branchId === 'FIL-AYA');
   check('Caso 1: un pago, un movimiento de caja y plan de contado en saldo 0',
@@ -128,6 +128,19 @@ const build = (d: EnrollmentDraft, c = catalogs(), s = empty) => buildEnrollment
   check('Caso 1: guarda sede, responsable y origen reales',
     b.enrollments[0].sede === 'Ayacucho' && b.enrollments[0].asesor?.startsWith('Ana') === true && b.enrollments[0].origen === 'Facebook');
   check('Caso 1: el apoderado y el alumno se crean y vinculan por ID', b.newGuardians.length === 1 && b.newStudents[0].guardianIds?.[0] === b.newGuardians[0].id);
+}
+
+// ---------- Una sede sin código de sede no puede matricular (el número de la matrícula empieza con ese código)
+{
+  const d = draftWith([{ program: 'KIDS', level: 'K1', type: 'CONT' }]);
+  d.payments[quoteEnrollment(d, catalogs()).units[0].key] = [usdPart(500)];
+  const sinCodigo = () => ({ ...catalogs(), branches: catalogs().branches.map(b => (b.id === 'FIL-AYA' ? { ...b, cityOrder: undefined, cityCode: undefined } : b)) });
+  const incompleto = () => ({ ...catalogs(), branches: catalogs().branches.map(b => (b.id === 'FIL-AYA' ? { ...b, cityCode: undefined } : b)) });
+  const r1 = build(d, sinCodigo());
+  const r2 = build(d, incompleto());
+  check('Una sede sin código de sede no puede matricular: mensaje claro y no se crea nada', !r1.ok && !r1.batch && /no tiene código de sede/.test(r1.error ?? '') && /Ayacucho/.test(r1.error ?? '') && /Organización → Filiales/.test(r1.error ?? ''), r1.error);
+  check('Un código a medias (solo el orden o solo la ciudad) tampoco sirve', !r2.ok && /no tiene código de sede/.test(r2.error ?? ''), r2.error);
+  check('Con el código completo se matricula', build(d).ok);
 }
 
 // ---------- Caso 2: 2 alumnos con promoción, Contado, pago grupal
@@ -280,13 +293,13 @@ const build = (d: EnrollmentDraft, c = catalogs(), s = empty) => buildEnrollment
   const dup = draftWith([{ program: 'KIDS', level: 'K1', type: 'CONT' }]);
   dup.students[0].person.docNumber = '123';
   check('DNI inválido → rechazado', build(dup).ok === false);
-  const existing: ExistingState = { ...empty, enrollments: [{ id: 'MAT-2026-007' } as any] };
+  const existing: ExistingState = { ...empty, enrollments: [{ id: '0660007' } as any] };
   const dd = draftWith([{ program: 'KIDS', level: 'K1', type: 'CONT' }]);
   dd.payments[quoteEnrollment(dd, catalogs()).units[0].key] = [usdPart(500)];
   // Ya no se calcula con lo que ve la pantalla (solo ve su sede): el código es un borrador y la base asigna el siguiente al más alto de TODAS las sedes
   const withExisting = build(dd, catalogs(), existing).batch;
   check('El código de la matrícula, del plan y del pago no sale de lo que ve la pantalla: son borradores distintos entre sí',
-    /^MAT-2026-~\d+~$/.test(withExisting?.enrollments[0].id ?? '') && /^PLN-~\d+~$/.test(withExisting?.plans[0].id ?? '') && /^PAG-~\d+~$/.test(withExisting?.payments[0].id ?? '')
+    /^MAT-~\d+~$/.test(withExisting?.enrollments[0].id ?? '') && /^PLN-~\d+~$/.test(withExisting?.plans[0].id ?? '') && /^PAG-~\d+~$/.test(withExisting?.payments[0].id ?? '')
     && withExisting?.plans[0].mat === withExisting?.enrollments[0].id && withExisting?.payments[0].enrollmentIds?.[0] === withExisting?.enrollments[0].id);
 }
 

@@ -1227,6 +1227,12 @@ export interface Branch {
   email?: string;
   responsibleId?: string; // ID del personal responsable
   observations?: string;
+  /**
+   * Código de sede (3 dígitos) = orden en la ciudad (1 dígito; 0 = sede principal) + código de ciudad (2 dígitos). Es lo primero que lleva el número de
+   * toda matrícula que se haga en la sede. Sin código completo la sede no puede matricular. Ver `utils/matriculaNumber.ts`.
+   */
+  cityOrder?: number;
+  cityCode?: string;
 }
 
 /**

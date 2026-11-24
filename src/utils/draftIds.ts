@@ -5,7 +5,7 @@
  * proponer el mismo código (la base rechazaba el repetido y el reintento volvía a proponer el mismo) y los números de contrato, ficha, lote de
  * depósito y nota de crédito ni siquiera estaban protegidos: dos sedes podían emitir el mismo sin aviso.
  *
- * Ahora la pantalla arma todo con un código de BORRADOR (`MAT-2026-~1~`, `PAG-~2~`, `BC01-~3~`…) donde antes iba el código. Al guardar, la base:
+ * Ahora la pantalla arma todo con un código de BORRADOR (`MAT-~1~`, `PAG-~2~`, `BC01-~3~`…) donde antes iba el código. Al guardar, la base:
  *  1. se pone en fila (un candado por tipo de código, hasta el final de la operación),
  *  2. mira el código más alto que existe en TODAS las sedes (aunque la cuenta no las vea) y entrega los siguientes, en el orden de los borradores,
  *  3. cambia cada borrador por su código real en todas partes (filas, referencias entre ellas y también dentro de los textos) y guarda,
@@ -22,12 +22,17 @@
  * `check-staff-codes.ts` compara los tipos con la migración.
  */
 import type { MoneyRows } from './moneyDb';
+import { formatMatriculaNumber, highestCorrelative } from './matriculaNumber';
 
-/** Qué códigos asigna la base: si llevan año (`MAT-2026-001`) y a cuántos dígitos se rellenan. `BC01` y `FC01` son las series de las notas de crédito. */
+/**
+ * Qué códigos asigna la base: si llevan año y a cuántos dígitos se rellenan. `BC01` y `FC01` son las series de las notas de crédito.
+ * **La matrícula (`MAT`) es la excepción (migración 0036):** su borrador es `MAT-~1~` y el número real NO empieza con `MAT-`: es el código de la sede donde
+ * se matricula (3 dígitos) más el correlativo nacional (4 dígitos o más), por ejemplo `0730051` (ver `utils/matriculaNumber.ts`). El contrato y la ficha ya no
+ * tienen número propio (`CTR-` y `FIC-` dejaron de existir): llevan el número de la matrícula y su versión.
+ */
 export const CODE_KINDS = {
-  MAT: { year: true, pad: 3 }, PLN: { year: false, pad: 3 }, PAG: { year: false, pad: 3 }, PGR: { year: false, pad: 3 }, CJ: { year: false, pad: 3 },
+  MAT: { year: false, pad: 4 }, PLN: { year: false, pad: 3 }, PAG: { year: false, pad: 3 }, PGR: { year: false, pad: 3 }, CJ: { year: false, pad: 3 },
   NC: { year: false, pad: 3 }, CAI: { year: false, pad: 3 }, SOL: { year: false, pad: 3 }, COR: { year: false, pad: 3 }, DEP: { year: false, pad: 3 },
-  CTR: { year: true, pad: 3 }, FIC: { year: true, pad: 3 },
   BC01: { year: false, pad: 6 }, FC01: { year: false, pad: 6 },
 } as const;
 export type CodeKind = keyof typeof CODE_KINDS;
@@ -98,11 +103,16 @@ export function replaceDraftIds<T>(value: T, codes: Record<string, string>): T {
   return walk(value) as T;
 }
 
+/** Qué código de sede lleva cada sede (3 dígitos), para armar el número de una matrícula nueva (`undefined` = la sede no tiene código). */
+export type BranchCodeLookup = (branchId: string) => string | undefined;
+
 /**
  * Entrega los códigos reales de todos los borradores del envío y los pone en su lugar. `highest` dice cuál es el más alto que existe hoy.
  * En las notas de crédito del sistema, el correlativo sale del código recién entregado (la serie y el número son uno solo).
+ * **La matrícula** toma el código de la sede de su propia fila (`matriculas[].sede_id`, con `branchCodes`) y el siguiente correlativo nacional:
+ * `0730051`. Una sede sin código no puede matricular.
  */
-export function assignDraftIds<P>(payload: P, highest: Highest): { payload: P; codes: Record<string, string> } {
+export function assignDraftIds<P>(payload: P, highest: Highest, branchCodes?: BranchCodeLookup): { payload: P; codes: Record<string, string> } {
   const tokens = draftTokens(JSON.stringify(payload));
   const codes: Record<string, string> = {};
   let group = '';
@@ -116,6 +126,13 @@ export function assignDraftIds<P>(payload: P, highest: Highest): { payload: P; c
     const key = `${t.prefix}|${t.year ?? ''}`;
     if (key !== group) { group = key; base = highest(t.prefix, t.year); given = 0; }
     given += 1;
+    if (t.prefix === 'MAT') {
+      const row = ((payload as { matriculas?: { id?: string; sede_id?: string }[] }).matriculas ?? []).find(r => r.id === t.token);
+      const code = row?.sede_id ? branchCodes?.(row.sede_id) : undefined;
+      if (!code) throw new Error('La sede de la matrícula no tiene código de sede: Administración debe registrarlo en Organización → Filiales antes de matricular.');
+      codes[t.token] = formatMatriculaNumber(code, base + given);
+      continue;
+    }
     codes[t.token] = `${t.prefix}-${t.year !== undefined ? `${t.year}-` : ''}${padded(base + given, kind.pad)}`;
   }
   const out = replaceDraftIds(payload, codes) as P & { notas?: Record<string, unknown>[] };
@@ -162,13 +179,15 @@ const maxOfMatches = (values: (string | undefined | null)[], re: RegExp): number
 /**
  * El código más alto de cada tipo que hay en unas filas (para el repositorio en memoria de los `check-*`; la base lo calcula con
  * `app.codigo_maximo` sobre todas las tablas, sin el filtro por sede). Las fuentes son las mismas.
+ * `firstMatriculaNumber` = el primer número del sistema (se fija una vez al lanzar; sin él, la numeración empieza en 1): el correlativo de la
+ * matrícula nunca es menor.
  */
-export function highestOfRows(rows: MoneyRows): Highest {
+export function highestOfRows(rows: MoneyRows, firstMatriculaNumber = 1): Highest {
   return (prefix, year) => {
     const y = year !== undefined ? `${year}-` : '';
     const re = new RegExp(`^${prefix}-${y}(\\d+)$`);
     switch (prefix) {
-      case 'MAT': return maxOfMatches(rows.matriculas.map(r => r.id), re);
+      case 'MAT': return Math.max(highestCorrelative(rows.matriculas.map(r => r.id)), Math.max(firstMatriculaNumber, 1) - 1);
       case 'PLN': return maxOfMatches(rows.planes.map(r => r.id), re);
       case 'PAG': return maxOfMatches(rows.pagos.map(r => r.id), re);
       case 'PGR': return maxOfMatches(rows.grupos.map(r => r.id), re);
@@ -176,8 +195,6 @@ export function highestOfRows(rows: MoneyRows): Highest {
       case 'NC': return maxOfMatches(rows.notas.map(r => r.id), re);
       case 'CAI': case 'SOL': return maxOfMatches(rows.solicitudes.map(r => r.id), re);
       case 'COR': return maxOfMatches(rows.correcciones.map(r => r.id), re);
-      case 'CTR': return maxOfMatches(rows.matriculas.map(r => r.documentos?.contract?.number), re);
-      case 'FIC': return maxOfMatches(rows.matriculas.map(r => r.documentos?.ficha?.number), re);
       case 'DEP': return maxOfMatches(rows.movimientos.map(r => r.deposito?.code), re);
       case 'BC01': case 'FC01': return rows.notas.filter(n => n.serie === prefix).reduce((a, n) => Math.max(a, n.correlativo), 0);
       default: throw new Error(`El código «${prefix}» no lo asigna el sistema.`);

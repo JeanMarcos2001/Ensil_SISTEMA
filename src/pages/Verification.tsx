@@ -10,6 +10,7 @@ import { useTablePagination } from '../hooks/useTablePagination';
 import { useData, Enrollment, Recipe } from '../context/DataContext';
 import { PERM } from '../utils/authority';
 import { availableStock } from '../utils/inventory';
+import { matriculaQueryMatches } from '../utils/matriculaNumber';
 import { longDayLabel, to12h, todayLocalISO } from '../utils/schedule';
 import { firstSessionOf } from '../utils/validity';
 import { GATE_LABEL, compareGates } from '../utils/verificationGate';
@@ -219,7 +220,7 @@ export function Verification() {
 
   const filteredEnrollments = enrollments.filter(e => {
     const matchesSearch = e.student.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                         e.id.toLowerCase().includes(searchTerm.toLowerCase());
+                         matriculaQueryMatches(searchTerm, e.id);
     const matchesProgram = !programFilter || e.programId === programFilter;
     
     const matchesStatus = !statusFilter || 

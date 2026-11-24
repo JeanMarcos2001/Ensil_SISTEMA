@@ -7,6 +7,7 @@ import { Search, Bookmark, X } from 'lucide-react';
 import { ClearFilters } from '../components/ui/ClearFilters';
 import { useData } from '../context/DataContext';
 import { PERM } from '../utils/authority';
+import { matriculaQueryMatches } from '../utils/matriculaNumber';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { longDayLabel, todayLocalISO } from '../utils/schedule';
@@ -88,7 +89,7 @@ export function Enrollments() {
 
   const filteredEnrollments = enrollments.filter(e => {
     const matchesSearch = 
-      e.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      matriculaQueryMatches(searchTerm, e.id) ||
       e.student.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesBranch = !selectedBranch || e.sede === selectedBranch;
     const matchesValidity = !vigenciaFilter || validityOf(e)?.state === vigenciaFilter;

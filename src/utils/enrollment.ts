@@ -29,6 +29,7 @@ import type {
 } from '../context/DataContext';
 import { ageOn } from './dates';
 import { draftId } from './draftIds';
+import { enrollmentBranchCodeProblem } from './matriculaNumber';
 import { nextNumericId, nextSequentialId } from './ids';
 import {
   buildPaymentRecord,
@@ -442,6 +443,11 @@ export function validateContext(draft: EnrollmentDraft, c: EnrollmentCatalogs, t
   const branch = c.branches.find(b => b.id === x.branchId);
   if (!branch) e.push('Seleccione la sede.');
   else if (branch.status !== 'Activo') e.push('La sede seleccionada está inactiva.');
+  else {
+    // El número de la matrícula empieza con el código de su sede: una sede sin código no puede matricular
+    const noCode = enrollmentBranchCodeProblem(branch);
+    if (noCode) e.push(noCode);
+  }
   if (!x.date) e.push('La fecha de matrícula es obligatoria.');
   else if (x.date > today) e.push('La fecha de matrícula no puede ser futura.');
   const lead = c.leadSources.find(l => l.id === x.leadSourceId);
@@ -666,7 +672,6 @@ export function buildEnrollmentBatch(
   if (quote.warnings.length) errors.push(...quote.warnings);
   if (errors.length > 0) return { ok: false, error: errors[0] };
 
-  const year = parseInt(draft.context.date.slice(0, 4), 10);
   const branch = c.branches.find(b => b.id === draft.context.branchId)!;
   const lead = c.leadSources.find(l => l.id === draft.context.leadSourceId)!;
   const interviewer = c.staff.find(s => s.id === draft.context.interviewerId)!;
@@ -731,8 +736,9 @@ export function buildEnrollmentBatch(
     }
 
     studentIds[i] = studentId!;
-    // Los códigos de la matrícula y del plan son borradores: la base asigna los definitivos al guardar (`utils/draftIds.ts`)
-    const enrollmentId = draftId('MAT', year);
+    // Los códigos de la matrícula y del plan son borradores: la base asigna los definitivos al guardar (`utils/draftIds.ts`). El número de la
+    // matrícula = el código de la sede donde se matricula + el correlativo nacional (`utils/matriculaNumber.ts`)
+    const enrollmentId = draftId('MAT');
     enrollmentByKey[ds.key] = enrollmentId;
     const planId = draftId('PLN');
     planByKey[ds.key] = planId;

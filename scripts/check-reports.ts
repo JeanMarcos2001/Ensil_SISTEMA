@@ -171,6 +171,26 @@ check('Stock: sin movimiento hace 90 días o más', STALE_DAYS === 90 && sr.stal
 check('Stock: lo que no se recibió está en camino; lo recibido no', sr.inTransit.length === 1 && sr.inTransit[0].id === 'T1' && sr.inTransit[0].units === 3);
 check('Stock: el filtro por sede', stockReport(sctx, { range: octubre, branchId: 'S2' }).rows.length === 1);
 
+// Ventas sueltas por artículo (lo que se compró en Caja, uno por uno) y reversas de esas ventas
+const salesKardex = [
+  { id: 'v1', date: '2026-10-05 10:00', branch: 'Lima', material: 'Libro', type: 'Venta', qty: -2 },
+  { id: 'v2', date: '2026-10-06 10:00', branch: 'Lima', material: 'Libro', type: 'Venta', qty: -1 },
+  { id: 'v3', date: '2026-10-07 10:00', branch: 'Lima', material: 'Mochila', type: 'Venta', qty: -1 },
+  { id: 'v4', date: '2026-10-08 10:00', branch: 'Lima', material: 'Libro', type: 'Devolución', qty: 1, observation: 'Reversa de la venta registrada en caja (CJ-010)' },
+  { id: 'v5', date: '2026-10-09 10:00', branch: 'Lima', material: 'Mochila', type: 'Devolución', qty: 1, observation: 'Devolución de un alumno registrada en Ajustes' },
+  { id: 'v6', date: '2026-09-02 10:00', branch: 'Lima', material: 'Libro', type: 'Venta', qty: -9 },
+  { id: 'v7', date: '2026-10-10 10:00', branch: 'Lima', material: 'Libro', type: 'Entrega por Verificación', qty: -4 },
+  { id: 'v8', date: '2026-10-11 10:00', branch: 'Arequipa', material: 'Libro', type: 'Venta', qty: -3 },
+] as never;
+const ssr = stockReport({ ...sctx, kardex: salesKardex }, { range: octubre, branchId: '' });
+const lineaLibroLima = ssr.sales.find(s => s.branch === 'Lima' && s.item === 'Libro');
+check('Stock: ventas sueltas por artículo (2 ventas, 3 unidades, 1 reversada, 2 netas; la de septiembre no cuenta)', lineaLibroLima?.sales === 2 && lineaLibroLima.units === 3 && lineaLibroLima.reversed === 1 && lineaLibroLima.net === 2, JSON.stringify(ssr.sales));
+check('Stock: una devolución de Ajustes no cuenta como reversa de una venta', ssr.sales.find(s => s.item === 'Mochila')?.reversed === 0 && ssr.sales.find(s => s.item === 'Mochila')?.net === 1);
+check('Stock: lo entregado con la matrícula no es una venta suelta', ssr.sales.every(s => s.sales > 0 || s.reversed > 0) && ssr.sales.find(s => s.branch === 'Lima' && s.item === 'Libro')?.units === 3);
+check('Stock: las ventas sueltas se ordenan de más a menos unidades netas', ssr.sales.map(s => s.net).every((n, i, a) => i === 0 || a[i - 1] >= n), JSON.stringify(ssr.sales.map(s => s.net)));
+check('Stock: sin ventas en el período la lista queda vacía', stockReport(sctx, { range: octubre, branchId: '' }).sales.length === 0);
+check('Stock: el filtro por sede también filtra las ventas sueltas', stockReport({ ...sctx, kardex: salesKardex }, { range: octubre, branchId: 'S2' }).sales.every(s => s.branch === 'Arequipa'));
+
 // ---------------------------------------------------------------- Personal
 const person = (id: string, over: Record<string, unknown> = {}) => ({ id, names: id, lastNameP: 'Pérez', lastNameM: 'Soto', docType: 'DNI', docNumber: '1', status: 'Activo', ...over });
 const staff = [person('Ana'), person('Beto'), person('Carla'), person('Dani', { status: 'Inactivo', statusDate: '2026-10-05' }), person('Eli')] as never;

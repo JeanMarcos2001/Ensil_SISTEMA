@@ -6,8 +6,9 @@
  *    Configuración → Documentos → Plantillas de contrato y ficha.
  *  - Antes de generar el contrato se comprueba que existan los datos que lo hacen válido (titular con documento y dirección,
  *    mayoría de edad si el alumno es su propio titular, empresa de la sede con RUC, plan de pagos). Si falta algo, se dice qué.
- *  - Cada documento generado tiene NÚMERO (CTR-2026-001 / FIC-2026-001) y VERSIÓN. Si los datos cambian después (precio,
- *    cuotas, titular…) el documento queda «desactualizado»: se vuelve a generar (versión siguiente) y hay que firmarlo de nuevo.
+ *  - Cada documento generado lleva el NÚMERO DE LA MATRÍCULA (7 dígitos: código de sede + correlativo; los números CTR-/FIC- ya no existen) y su
+ *    VERSIÓN: «Contrato N.º 0730051 · versión 1». Si los datos cambian después (precio, cuotas, titular…) el documento queda «desactualizado»:
+ *    se vuelve a generar (mismo número, versión siguiente) y hay que firmarlo de nuevo. Los documentos de prueba generados antes conservan su CTR-/FIC-.
  *  - La firma se registra con la fecha y el nombre del archivo escaneado (el sistema aún no guarda archivos).
  *  - La plantilla de contrato que trae el sistema es un TEXTO MODELO: debe revisarla el área legal y marcarse como revisada.
  *  - La plantilla vive en la base por versiones y **cada contrato conserva la versión con la que se generó** (`IssuedDocument.templateVersion`,
@@ -17,7 +18,6 @@
 import type {
   Branch, Company, ContractClause, ContractTemplate, Enrollment, EnrollmentDocuments, Guardian, IssuedDocument, Level, Plan, Program, Schedule, Student,
 } from '../context/DataContext';
-import { draftId } from './draftIds';
 import { ageText, studentAge } from './identity';
 import { escapeHtml } from './printTable';
 import { to12h } from './schedule';
@@ -26,7 +26,8 @@ import type { Validity } from './validity';
 
 export type DocKind = 'contract' | 'ficha';
 export const DOC_LABEL: Record<DocKind, string> = { contract: 'Contrato de servicios educativos', ficha: 'Ficha de matrícula' };
-export const DOC_PREFIX: Record<DocKind, 'CTR' | 'FIC'> = { contract: 'CTR', ficha: 'FIC' };
+/** Cómo se nombra cada documento junto a su número («Contrato N.º 0730051 · versión 1»). */
+export const DOC_NOUN: Record<DocKind, string> = { contract: 'Contrato', ficha: 'Ficha' };
 
 const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 export const longDate = (iso: string): string => {
@@ -129,6 +130,8 @@ export interface DocSection {
 
 export interface BuiltDocument {
   kind: DocKind;
+  /** El número de la matrícula: es el número del documento (el contrato y la ficha no tienen otro). */
+  enrollmentId: string;
   title: string;
   subtitle: string;
   sections: DocSection[];
@@ -214,7 +217,7 @@ export function buildContractDocument(ctx: DocContext): BuiltDocument {
     { title: '', paragraphs: [renderTemplateText(t.closing, vars)] },
   ];
   const doc: Omit<BuiltDocument, 'fingerprint'> = {
-    kind: 'contract', title: DOC_LABEL.contract, subtitle: `Matrícula ${ctx.enrollment.id} · ${vars.alumno}`, sections,
+    kind: 'contract', enrollmentId: ctx.enrollment.id, title: DOC_LABEL.contract, subtitle: `Matrícula ${ctx.enrollment.id} · ${vars.alumno}`, sections,
     signatures: [
       { role: 'EL CONTRATANTE', name: c?.name ?? '', doc: c?.doc ?? '' },
       { role: 'EL INSTITUTO', name: vars.empresa, doc: `RUC ${vars.ruc}` },
@@ -248,7 +251,7 @@ export function buildFichaDocument(ctx: DocContext): BuiltDocument {
   if (e.observation) sections.push({ title: 'Observaciones', paragraphs: [e.observation] });
   const c = contractor(ctx);
   const doc: Omit<BuiltDocument, 'fingerprint'> = {
-    kind: 'ficha', title: DOC_LABEL.ficha, subtitle: `${e.id} · ${student?.name ?? e.student}`, sections,
+    kind: 'ficha', enrollmentId: e.id, title: DOC_LABEL.ficha, subtitle: `${e.id} · ${student?.name ?? e.student}`, sections,
     signatures: [{ role: c?.independent ? 'EL ALUMNO' : 'EL TITULAR', name: c?.name ?? '', doc: c?.doc ?? '' }],
   };
   return { ...doc, fingerprint: hashString(JSON.stringify([doc.sections, doc.signatures])) };
@@ -263,16 +266,15 @@ export const docState = (issued: IssuedDocument | undefined, fingerprint: string
 
 /**
  * Documento a guardar al generar: si no cambió nada se conserva; si cambió, número igual y versión siguiente (sin firma).
- * Un documento nuevo lleva un número BORRADOR (`CTR-2026-~1~`): la base asigna el definitivo al guardar, con el más alto de TODAS las sedes
- * (`utils/draftIds.ts`), y lo protege con un índice único (dos sedes no emiten el mismo contrato ni la misma ficha).
+ * El número del documento es el de la matrícula (ya asignado por la base: la matrícula existe antes de generar su contrato); un índice único de la
+ * base protege que dos matrículas no lleven el mismo. Un documento que ya tenía número (los de prueba, `CTR-`/`FIC-`) lo conserva.
  */
 export function issueDocument(
   kind: DocKind, existing: IssuedDocument | undefined, built: BuiltDocument, by: string, at: string, templateVersion?: number
 ): IssuedDocument {
   if (existing && existing.fingerprint === built.fingerprint) return existing;
-  const year = parseInt(at.slice(0, 4), 10);
   return {
-    number: existing?.number ?? draftId(DOC_PREFIX[kind], year),
+    number: existing?.number ?? built.enrollmentId,
     version: existing ? existing.version + 1 : 1,
     generatedAt: at,
     generatedBy: by,
@@ -321,7 +323,7 @@ export function documentHtml(doc: BuiltDocument, issued?: IssuedDocument): strin
     return parts.join('');
   }).join('');
   const signatures = `<div class="sign">${doc.signatures.map(s => `<div><div class="line"></div><strong>${escapeHtml(s.role)}</strong><br>${escapeHtml(s.name)}<br>${escapeHtml(s.doc)}</div>`).join('')}</div>`;
-  const meta = issued ? `${issued.number} · versión ${issued.version} · generado el ${issued.generatedAt.slice(0, 10)} por ${issued.generatedBy}` : 'Vista previa (aún no generado)';
+  const meta = issued ? `${DOC_NOUN[doc.kind]} N.º ${issued.number} · versión ${issued.version} · generado el ${issued.generatedAt.slice(0, 10)} por ${issued.generatedBy}` : 'Vista previa (aún no generado)';
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${escapeHtml(doc.title)}</title><style>
     body{font-family:Georgia,'Times New Roman',serif;color:#1c1c1e;margin:28px;font-size:13px;line-height:1.5}
     h1{font-size:18px;text-align:center;margin:0 0 2px;text-transform:uppercase;letter-spacing:.04em} .sub{text-align:center;color:#555;margin:0 0 4px} .meta{text-align:center;color:#777;font-size:11px;margin:0 0 18px}

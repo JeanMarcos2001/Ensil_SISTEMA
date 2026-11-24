@@ -88,6 +88,15 @@ export function StockReport() {
       </div>
 
       <TableCard
+        title={`Ventas sueltas por artículo (${report.sales.length})`}
+        note="Artículos que se compraron en Caja, uno por uno, durante el período (por ejemplo, un alumno que compra de nuevo el que perdió). No incluye lo entregado con la matrícula. «Reversadas» son las unidades que volvieron al stock porque la venta se reversó en Caja."
+        headers={['Sede', 'Artículo', 'Ventas', 'Unidades vendidas', 'Reversadas', 'Unidades netas']}
+        right={[2, 3, 4, 5]}
+        rows={report.sales.slice(0, 120).map(s => [s.branch, s.item, s.sales, s.units, s.reversed, <span key="n" className="font-semibold">{s.net}</span>])}
+        empty="No hubo ventas sueltas de artículos en el período."
+      />
+
+      <TableCard
         title={`Sin movimiento hace ${STALE_DAYS} días o más (${report.stale.length})`}
         note="Con stock, pero sin entradas ni salidas: candidatos a transferir o revisar."
         headers={['Sede', 'Artículo', 'Stock', 'Último movimiento']}

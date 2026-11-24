@@ -4,7 +4,7 @@
  *  - **Foto:** por sede y artículo: stock, mínimo y estado (sin stock, bajo el mínimo, normal), con su valor a costo (USD).
  *  - **Cobertura:** lo que piden las recetas de las matrículas que aún esperan sus materiales, comparado con el stock de su sede;
  *    lo que falta es lo que hay que pedir o transferir. Es el cruce que une Matrículas, Verificación, Recetas y Logística.
- *  - **Movimientos del período** (kardex): por tipo, entregas por verificación por artículo y artículos sin movimiento.
+ *  - **Movimientos del período** (kardex): por tipo, entregas por verificación por artículo, ventas sueltas por artículo y artículos sin movimiento.
  *  - **En camino:** envíos y transferencias que todavía no llegan.
  */
 import type { Enrollment, Item, KardexEntry, Recipe, Shipment, StockItem, Transfer } from '../context/DataContext';
@@ -49,6 +49,18 @@ export interface StockRow {
 
 export interface Shortfall { branch: string; item: string; required: number; stock: number; missing: number; enrollments: number }
 export interface MoveLine { type: string; count: number; qty: number }
+/**
+ * Ventas sueltas de un artículo en una sede (compras hechas en Caja, sin relación con la matrícula: por ejemplo, un alumno que
+ * compra de nuevo el artículo que perdió). `sales` = cuántas ventas, `units` = unidades vendidas, `reversed` = unidades que volvieron
+ * al stock porque la venta se reversó en Caja y `net` = unidades − reversadas.
+ */
+export interface SaleLine { branch: string; item: string; sales: number; units: number; reversed: number; net: number }
+
+/**
+ * Texto con el que la base deja en el kardex una venta reversada en Caja (`reponer_por_reversa`, migración 0012): así se distingue de
+ * una devolución registrada en Ajustes y mermas, que también es del tipo «Devolución».
+ */
+export const SALE_REVERSAL_NOTE = 'Reversa de la venta registrada en caja';
 
 export interface StockReport {
   kpis: { references: number; units: number; low: number; empty: number; valueUSD: number; shortfalls: number; inTransit: number };
@@ -56,6 +68,7 @@ export interface StockReport {
   shortfalls: Shortfall[];
   movements: MoveLine[];
   delivered: { item: string; qty: number }[];
+  sales: SaleLine[];
   stale: StockRow[];
   inTransit: { kind: 'Envío' | 'Transferencia'; id: string; status: string; to: string; units: number }[];
 }
@@ -116,6 +129,27 @@ export function stockReport(ctx: StockReportContext, f: StockFilters): StockRepo
   const delivered = new Map<string, number>();
   for (const k of moves.filter(x => x.type === 'Entrega por Verificación')) delivered.set(k.material, (delivered.get(k.material) ?? 0) + Math.abs(k.qty));
 
+  // Ventas sueltas por artículo y sede (kardex «Venta») y lo que volvió al stock por reversa de la venta en Caja
+  const salesByKey = new Map<string, SaleLine>();
+  const saleLine = (k: KardexEntry): SaleLine => {
+    const key = `${k.branch}|${k.material}`;
+    const cur = salesByKey.get(key) ?? { branch: k.branch, item: k.material, sales: 0, units: 0, reversed: 0, net: 0 };
+    salesByKey.set(key, cur);
+    return cur;
+  };
+  for (const k of moves) {
+    if (k.type === 'Venta') {
+      const line = saleLine(k);
+      line.sales += 1;
+      line.units += Math.abs(k.qty);
+    } else if (k.type === 'Devolución' && (k.observation ?? '').startsWith(SALE_REVERSAL_NOTE)) {
+      saleLine(k).reversed += Math.abs(k.qty);
+    }
+  }
+  const sales = [...salesByKey.values()]
+    .map(s => ({ ...s, net: s.units - s.reversed }))
+    .sort((a, b) => b.net - a.net || b.units - a.units || a.branch.localeCompare(b.branch) || a.item.localeCompare(b.item));
+
   const stale = rows.filter(r => r.stock > 0 && (!r.lastMove || daysApart(r.lastMove, ctx.today) >= STALE_DAYS));
 
   const open = ['En tránsito', 'Listo para recepción'];
@@ -135,6 +169,7 @@ export function stockReport(ctx: StockReportContext, f: StockFilters): StockRepo
     shortfalls,
     movements: [...byType.values()].sort((a, b) => b.count - a.count),
     delivered: [...delivered.entries()].map(([item, qty]) => ({ item, qty })).sort((a, b) => b.qty - a.qty),
+    sales,
     stale,
     inTransit,
   };

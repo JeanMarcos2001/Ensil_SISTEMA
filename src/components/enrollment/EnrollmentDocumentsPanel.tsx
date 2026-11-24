@@ -75,7 +75,7 @@ export function EnrollmentDocumentsPanel({ enrollmentId }: { enrollmentId: strin
 
               {issued ? (
                 <div className="text-sm text-text-secondary space-y-0.5">
-                  <p><span className="font-medium text-text-primary">{issued.number}</span> · versión {issued.version}</p>
+                  <p><span className="font-medium text-text-primary">N.º {issued.number}</span> · versión {issued.version}</p>
                   <p>Generado el {when(issued.generatedAt)} por {issued.generatedBy}</p>
                   {issued.signedAt && <p>Firmado el {issued.signedAt.split('-').reverse().join('/')}{issued.signedFile ? ` · ${issued.signedFile}` : ''}</p>}
                   {state === 'desactualizado' && <p className="text-warning-text">Los datos de la matrícula cambiaron desde que se generó (precio, cuotas, titular…). Regenérelo y haga firmar la versión nueva.</p>}

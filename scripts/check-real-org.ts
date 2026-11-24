@@ -52,6 +52,8 @@ check('Las cuentas y asignaciones de ejemplo trabajan en sedes con nombre real',
 // ------------------------------------------------------------------------------------------------ La carga y la tabla de consulta están al día
 const sql = read('supabase/seed/empresas_y_sedes_reales.sql');
 const md = read('docs/DATOS_SEDES.md');
+const codesSql = read('supabase/seed/codigos_de_sede.sql');
+const codesMd = read('docs/CODIGOS_DE_SEDE.md');
 const newBranches = REAL_BRANCHES.filter(b => !b.inBase);
 check('La carga incluye cada sede nueva con su dirección, empresa (por RUC) y teléfonos, y en el MISMO orden que los códigos', (() => {
   const positions = newBranches.map(b => sql.indexOf(`('${b.name}', '${b.ruc}', '${b.address.replace(/'/g, "''")}'`));
@@ -61,7 +63,20 @@ check('La carga incluye las 4 empresas nuevas con su RUC y no repite las que ya 
 check('Las 6 empresas son MYPE (el usuario lo confirmó) y la carga y la tabla de consulta lo dicen', REAL_COMPANIES.every(c => c.regime === 'MYPE') && sql.includes('regimen_laboral') && /\| MYPE \|/.test(md));
 check('La carga corrige la empresa de Piura y NO carga Ilo', /update public\.sedes set empresa_id = eid where lower\(nombre\) = 'piura'/.test(sql) && !/'Ilo'/.test(sql));
 check('La carga es repetible y todo o nada (busca por RUC y por nombre antes de crear)', sql.includes('if not exists (select 1 from public.empresas where ruc = e.ruc)') && sql.includes('if not exists (select 1 from public.sedes where lower(nombre) = lower(s.nombre))') && sql.includes('do $$'));
-check('La tabla de consulta lista cada sede con su código, empresa y dirección', REAL_BRANCHES.every(b => md.includes(`\`${realBranchId(b.name)}\` | **${b.name}**`) && md.includes(b.address)) && REAL_COMPANIES.every(c => md.includes(c.ruc)));
+check('La tabla de consulta lista cada sede con su código, su código de sede, empresa y dirección', REAL_BRANCHES.every(b => md.includes(`\`${realBranchId(b.name)}\` | **${b.cityOrder}${b.cityCode}** | **${b.name}**`) && md.includes(b.address)) && REAL_COMPANIES.every(c => md.includes(c.ruc)));
+// ---- Códigos de sede (migración 0036): dictados por el usuario el 2026-11-23
+const DICTADOS: Record<string, string> = { Piura: '073', Chiclayo: '074', Cajamarca: '076', Trujillo: '044', 'Los Olivos': '110', 'San Isidro': '010', Huancayo: '064', Puno: '051', Juliaca: '151', Arequipa: '054', 'Cusco Magisterio': '084', 'Cusco Marcavalle': '184', Tacna: '052', Huaraz: '043', Ica: '056', Ayacucho: '066' };
+check('Cada sede lleva el código de sede que dictó el usuario (orden en la ciudad + código de ciudad) e Ilo el 053',
+  REAL_BRANCHES.length === 16 && REAL_BRANCHES.every(b => `${b.cityOrder}${b.cityCode}` === DICTADOS[b.name]) && `${PENDING_BRANCH.cityOrder}${PENDING_BRANCH.cityCode}` === '053');
+check('Los 17 códigos de sede son distintos y cada ciudad tiene una sola sede principal (orden 0); las sedes de una ciudad comparten el código de ciudad',
+  (() => { const all = [...REAL_BRANCHES, PENDING_BRANCH]; const codes = all.map(b => `${b.cityOrder}${b.cityCode}`); const cities = new Set(all.map(b => b.cityCode)); return new Set(codes).size === 17 && cities.size === 14 && [...cities].every(c => all.filter(b => b.cityCode === c && b.cityOrder === 0).length === 1); })());
+check('Lima (10), Puno (51) y Cusco (84) tienen dos sedes cada una: San Isidro, Puno y Cusco Magisterio son las principales',
+  (() => { const o = (n: string) => REAL_BRANCHES.find(b => b.name === n)!; return o('San Isidro').cityOrder === 0 && o('Los Olivos').cityOrder === 1 && o('Los Olivos').cityCode === '10' && o('Puno').cityOrder === 0 && o('Juliaca').cityOrder === 1 && o('Juliaca').cityCode === '51' && o('Cusco Magisterio').cityOrder === 0 && o('Cusco Marcavalle').cityOrder === 1 && o('Cusco Marcavalle').cityCode === '84'; })());
+check('La carga de los códigos es repetible y todo o nada, cambia solo lo distinto, no incluye a Ilo y se corre después de la migración 0036',
+  codesSql.includes('do $$') && /where lower\(nombre\) = lower\(s\.nombre\) and \(orden_ciudad is distinct from s\.orden_ciudad or codigo_ciudad is distinct from s\.codigo_ciudad\)/.test(codesSql) && /raise exception 'No se encontró la sede/.test(codesSql)
+  && !/'Ilo'/.test(codesSql) && /migración 0036/.test(codesSql) && REAL_BRANCHES.every(b => codesSql.includes(`('${b.name}', ${b.cityOrder}, '${b.cityCode}')`)));
+check('El documento de códigos de sede lista las 17 sedes con su código de 3 dígitos y explica el número de matrícula',
+  [...REAL_BRANCHES, PENDING_BRANCH].every(b => codesMd.includes(`| ${b.name} |`) && codesMd.includes(`**${b.cityOrder}${b.cityCode}**`)) && /17 sedes, 14 ciudades/.test(codesMd) && /código de sede \(3 dígitos\) \+ correlativo nacional/.test(codesMd));
 check('La tabla de consulta deja Ilo como pendiente (no cargada) y su carga no la incluye', /## Sede pendiente: NO cargar todavía/.test(md) && !md.includes('`FIL-017`'));
 
 // ------------------------------------------------------------------------------------------------ Una sola fuente de sedes en el código
