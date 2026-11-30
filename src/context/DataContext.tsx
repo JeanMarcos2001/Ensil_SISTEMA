@@ -564,7 +564,10 @@ export interface Item {
 
   // Material educativo
   sessions?: number;
-  gymnasticsPerSession?: number;
+  /** Gimnasias y calentamiento que incluye el material (cada una se activa o no, en cualquier modo de entrenamiento). Reemplazan al antiguo contador «gimnasias por sesión». */
+  ocularGymnastics?: boolean;
+  brainGymnastics?: boolean;
+  warmUpExercise?: boolean;
   trainingsPerSession?: number;
   trainingMode?: 'General' | 'Variable';
   variableTrainings?: { session: number; trainings: number }[];

@@ -72,6 +72,21 @@ export type ItemUnit = (typeof ITEM_UNITS)[number];
 /** La unidad que se propone al elegir el tipo: un kit propone «Kit»; el resto, «Unidad». */
 export const defaultUnitFor = (type: ItemType): ItemUnit => (type === 'Kit' ? 'Kit' : 'Unidad');
 
+/**
+ * Las gimnasias y el calentamiento que puede incluir un material educativo (cada uno con su casilla, en cualquier modo de entrenamiento).
+ * Reemplazan al contador «gimnasias por sesión»: ya no se cuentan, se activan.
+ */
+export const GYMNASTICS_OPTIONS = [
+  { key: 'ocularGymnastics', label: 'Gimnasia ocular' },
+  { key: 'brainGymnastics', label: 'Gimnasia cerebral' },
+  { key: 'warmUpExercise', label: 'Ejercicio de calentamiento' },
+] as const;
+export type GymnasticsKey = (typeof GYMNASTICS_OPTIONS)[number]['key'];
+
+/** Los nombres de las gimnasias y del calentamiento que tiene activos un material (en el orden de las casillas). Vacío si no tiene ninguno. */
+export const activeGymnastics = (item: Partial<Pick<Item, GymnasticsKey>>): string[] =>
+  GYMNASTICS_OPTIONS.filter(o => item[o.key] === true).map(o => o.label);
+
 /** Prefijo del SKU que el sistema asigna a cada tipo de artículo (ITM-LIB-001, ITM-MAT-001, ITM-HER-001, ITM-KIT-001). */
 export const SKU_PREFIX: Record<ItemType, string> = {
   'Material educativo': 'ITM-MAT',

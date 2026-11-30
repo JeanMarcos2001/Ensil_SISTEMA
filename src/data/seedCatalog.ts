@@ -116,7 +116,7 @@ export const seedItems = (): Item[] => [
   },
   {
     id: 'ITM-MAT-01', name: 'Material Lógico Matemático', type: 'Material educativo', cost: 20, status: 'Activo', description: 'Material para desarrollo lógico', unit: 'Unidad',
-    isDeliveredOnEnrollment: true, isPackage: false, sessions: 12, gymnasticsPerSession: 2, trainingsPerSession: 3, trainingMode: 'General',
+    isDeliveredOnEnrollment: true, isPackage: false, sessions: 12, ocularGymnastics: true, brainGymnastics: true, warmUpExercise: false, trainingsPerSession: 3, trainingMode: 'General',
   },
   {
     id: 'ITM-KIT-BIENV', name: 'Kit Bienvenida (Mochila + Útiles)', type: 'Kit', cost: 80, status: 'Activo', description: 'Kit entregado al matricular', unit: 'Kit',

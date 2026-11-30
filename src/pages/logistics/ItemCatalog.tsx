@@ -10,7 +10,7 @@ import { useTablePagination } from '../../hooks/useTablePagination';
 import { useActionError } from '../../hooks/useActionError';
 import { useData, Item, ItemType } from '../../context/DataContext';
 import { ItemPricesModal } from './ItemPricesModal';
-import { ITEM_UNITS, defaultUnitFor, getCurrentPrice, hasReferencePrice, itemSummaryLines, nextSku, suggestedKitPrice, validateItem } from '../../utils/inventory';
+import { GYMNASTICS_OPTIONS, ITEM_UNITS, activeGymnastics, defaultUnitFor, getCurrentPrice, hasReferencePrice, itemSummaryLines, nextSku, suggestedKitPrice, validateItem } from '../../utils/inventory';
 import { BULK_HEADERS, BULK_TEMPLATE_ROWS, MAX_BYTES, buildBookBatch, parseCsv, type BulkResult } from '../../utils/itemImport';
 import { downloadCsv } from '../../utils/exportCsv';
 
@@ -783,27 +783,35 @@ export function ItemCatalog() {
                           </select>
                         </div>
                         {formData.trainingMode === 'General' && (
-                          <>
-                            <div className="space-y-1.5">
-                              <label className="text-sm font-medium text-text-primary">Gimnasias por sesión</label>
-                              <input 
-                                type="number" min="0"
-                                className="w-full h-10 bg-surface border border-border-soft rounded-lg px-3 text-sm focus:outline-none focus:border-primary-accent" 
-                                value={formData.gymnasticsPerSession || ''}
-                                onChange={(e) => setFormData({...formData, gymnasticsPerSession: parseInt(e.target.value) || 0})}
-                              />
-                            </div>
-                            <div className="space-y-1.5">
-                              <label className="text-sm font-medium text-text-primary">Entrenamientos por sesión</label>
-                              <input 
-                                type="number" min="0"
-                                className="w-full h-10 bg-surface border border-border-soft rounded-lg px-3 text-sm focus:outline-none focus:border-primary-accent" 
-                                value={formData.trainingsPerSession || ''}
-                                onChange={(e) => setFormData({...formData, trainingsPerSession: parseInt(e.target.value) || 0})}
-                              />
-                            </div>
-                          </>
+                          <div className="space-y-1.5">
+                            <label className="text-sm font-medium text-text-primary">Entrenamientos por sesión</label>
+                            <input
+                              type="number" min="0"
+                              className="w-full h-10 bg-surface border border-border-soft rounded-lg px-3 text-sm focus:outline-none focus:border-primary-accent"
+                              value={formData.trainingsPerSession || ''}
+                              onChange={(e) => setFormData({...formData, trainingsPerSession: parseInt(e.target.value) || 0})}
+                            />
+                          </div>
                         )}
+                      </div>
+
+                      {/* Gimnasias y calentamiento: se activan con su casilla y valen para cualquier modo de entrenamientos */}
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium text-text-primary">Gimnasias y calentamiento</p>
+                        <div className="flex flex-wrap gap-x-6 gap-y-2">
+                          {GYMNASTICS_OPTIONS.map(o => (
+                            <label key={o.key} className="flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                className="w-4 h-4 text-primary-accent border-border-soft rounded focus:ring-primary-accent"
+                                checked={!!formData[o.key]}
+                                onChange={(e) => setFormData({...formData, [o.key]: e.target.checked})}
+                              />
+                              <span className="text-sm text-text-primary">{o.label}</span>
+                            </label>
+                          ))}
+                        </div>
+                        <p className="text-xs text-text-muted">Marque las que incluye este material. Valen para cualquier modo de entrenamientos.</p>
                       </div>
                       {formData.trainingMode === 'Variable' && (
                         <div className="bg-surface-muted p-4 rounded-xl border border-border-soft">
@@ -1001,17 +1009,15 @@ export function ItemCatalog() {
                     <p className="text-sm font-medium text-text-primary">{selectedItem.trainingMode}</p>
                   </div>
                   {selectedItem.trainingMode === 'General' && (
-                    <>
-                      <div className="bg-surface-muted p-3 rounded-xl border border-border-soft">
-                        <p className="text-xs text-text-secondary mb-1">Gimnasias</p>
-                        <p className="text-sm font-medium text-text-primary">{selectedItem.gymnasticsPerSession || 0}</p>
-                      </div>
-                      <div className="bg-surface-muted p-3 rounded-xl border border-border-soft">
-                        <p className="text-xs text-text-secondary mb-1">Entrenamientos</p>
-                        <p className="text-sm font-medium text-text-primary">{selectedItem.trainingsPerSession || 0}</p>
-                      </div>
-                    </>
+                    <div className="bg-surface-muted p-3 rounded-xl border border-border-soft">
+                      <p className="text-xs text-text-secondary mb-1">Entrenamientos</p>
+                      <p className="text-sm font-medium text-text-primary">{selectedItem.trainingsPerSession || 0}</p>
+                    </div>
                   )}
+                  <div className="bg-surface-muted p-3 rounded-xl border border-border-soft col-span-2 md:col-span-4">
+                    <p className="text-xs text-text-secondary mb-1">Gimnasias y calentamiento</p>
+                    <p className="text-sm font-medium text-text-primary">{activeGymnastics(selectedItem).join(', ') || 'Ninguna'}</p>
+                  </div>
                 </div>
               </div>
             )}

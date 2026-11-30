@@ -14,7 +14,8 @@ type Money = number | string;
 export interface ArticuloRow {
   id: string; nombre: string; estado: Estado; tipo: ItemType; descripcion: string; unidad: string; costo: Money;
   se_entrega_en_matricula: boolean; es_paquete: boolean;
-  sesiones: number | null; gimnasia_por_sesion: number | null; entrenamientos_por_sesion: number | null;
+  sesiones: number | null; gimnasia_ocular: boolean | null; gimnasia_cerebral: boolean | null; ejercicio_calentamiento: boolean | null;
+  entrenamientos_por_sesion: number | null;
   modo_entrenamiento: 'General' | 'Variable' | null; entrenamientos_variables: { sesion: number; entrenamientos: number }[] | null;
   tipo_libro: 'Individual' | 'Paquete/Juego' | null; encuadernado: 'Anillado' | 'Encolado' | null;
   composicion: { articulo_id: string; cantidad: number }[] | null;
@@ -35,7 +36,9 @@ export const itemFromRow = (r: ArticuloRow): Item => ({
   id: r.id, name: r.nombre, status: r.estado, type: r.tipo, description: r.descripcion ?? '', unit: r.unidad, cost: Number(r.costo),
   isDeliveredOnEnrollment: r.se_entrega_en_matricula, isPackage: r.es_paquete,
   ...(r.sesiones !== null ? { sessions: Number(r.sesiones) } : {}),
-  ...(r.gimnasia_por_sesion !== null ? { gymnasticsPerSession: Number(r.gimnasia_por_sesion) } : {}),
+  ...(r.gimnasia_ocular !== null ? { ocularGymnastics: r.gimnasia_ocular } : {}),
+  ...(r.gimnasia_cerebral !== null ? { brainGymnastics: r.gimnasia_cerebral } : {}),
+  ...(r.ejercicio_calentamiento !== null ? { warmUpExercise: r.ejercicio_calentamiento } : {}),
   ...(r.entrenamientos_por_sesion !== null ? { trainingsPerSession: Number(r.entrenamientos_por_sesion) } : {}),
   ...(r.modo_entrenamiento ? { trainingMode: r.modo_entrenamiento } : {}),
   ...(r.entrenamientos_variables ? { variableTrainings: r.entrenamientos_variables.map(v => ({ session: Number(v.sesion), trainings: Number(v.entrenamientos) })) } : {}),
@@ -47,7 +50,12 @@ export const itemFromRow = (r: ArticuloRow): Item => ({
 export const itemToRow = (i: Item): ArticuloRow => ({
   id: i.id.trim(), nombre: i.name.trim(), estado: i.status, tipo: i.type, descripcion: i.description ?? '', unidad: (i.unit ?? '').trim() || 'Unidad', costo: i.cost ?? 0,
   se_entrega_en_matricula: !!i.isDeliveredOnEnrollment, es_paquete: !!i.isPackage,
-  sesiones: nul(i.sessions), gimnasia_por_sesion: nul(i.gymnasticsPerSession), entrenamientos_por_sesion: nul(i.trainingsPerSession),
+  sesiones: nul(i.sessions),
+  // Las gimnasias solo existen en el material educativo: en cualquier otro tipo no se guardan (aunque el formulario las haya tenido antes de cambiar de tipo)
+  gimnasia_ocular: i.type === 'Material educativo' ? !!i.ocularGymnastics : null,
+  gimnasia_cerebral: i.type === 'Material educativo' ? !!i.brainGymnastics : null,
+  ejercicio_calentamiento: i.type === 'Material educativo' ? !!i.warmUpExercise : null,
+  entrenamientos_por_sesion: nul(i.trainingsPerSession),
   modo_entrenamiento: nul(i.trainingMode),
   entrenamientos_variables: i.trainingMode === 'Variable' || (i.variableTrainings?.length ?? 0) > 0
     ? (i.variableTrainings ?? []).map(v => ({ sesion: v.session, entrenamientos: v.trainings })) : null,

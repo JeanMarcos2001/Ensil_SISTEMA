@@ -14,7 +14,7 @@ import {
   type ItemCatalogContext, type ItemCatalogData, type ItemCatalogRepository, type NewPrice,
 } from '../src/services/itemCatalog';
 import type { RepoResult } from '../src/services/orgDirectory';
-import { ITEM_UNITS, SKU_PATTERN, UNPACK_REASON_MAX, dayBefore, getCurrentPrice, getPriceHistory, nextSku, priceError, validateItem, withNewPrice, type ItemDraft } from '../src/utils/inventory';
+import { GYMNASTICS_OPTIONS, ITEM_UNITS, SKU_PATTERN, UNPACK_REASON_MAX, activeGymnastics, dayBefore, getCurrentPrice, getPriceHistory, nextSku, priceError, validateItem, withNewPrice, type ItemDraft } from '../src/utils/inventory';
 import { BULK_HEADERS } from '../src/utils/itemImport';
 import { capabilityById } from '../src/utils/capabilities';
 import {
@@ -335,6 +335,72 @@ async function run() {
   check('0016: tiene su archivo para deshacer (vuelven las columnas, el tipo viejo y las funciones de antes)', /add column se_vende boolean/.test(d16) && /permite_desempaquetar boolean/.test(d16) && /'Paquete \/ kit logístico'/.test(d16) && /create function app\.paquete_de/.test(d16) && /drop function if exists app\.receta_kit_componente/.test(d16));
   check('La función de usuarios cuenta «Desarmar kits» entre las que mueven el almacén', /'log-stock:unpack'/.test(read('supabase/functions/usuarios/reglas.ts')));
   check('El repositorio de Supabase manda el motivo al desarmar', /p_motivo: reason/.test(read('src/services/logisticsRepository.ts')));
+
+  // -------------------------------------------------------------------------------------------------------------------- Gimnasias y calentamiento del material (migración 0037)
+  const mat = (over: Partial<Item> = {}): Item => ({ ...seed.items.find(i => i.id === 'ITM-MAT-01')!, ...over });
+  check('Gimnasias: son tres casillas, en este orden: ocular, cerebral y ejercicio de calentamiento',
+    GYMNASTICS_OPTIONS.map(o => o.label).join() === 'Gimnasia ocular,Gimnasia cerebral,Ejercicio de calentamiento' && GYMNASTICS_OPTIONS.map(o => o.key).join() === 'ocularGymnastics,brainGymnastics,warmUpExercise');
+  check('Gimnasias: se listan las que el material tiene activas, en el orden de las casillas; sin ninguna, la lista queda vacía',
+    activeGymnastics({ ocularGymnastics: true, brainGymnastics: false, warmUpExercise: true }).join() === 'Gimnasia ocular,Ejercicio de calentamiento'
+    && activeGymnastics({ brainGymnastics: true }).join() === 'Gimnasia cerebral' && activeGymnastics({}).length === 0 && activeGymnastics({ ocularGymnastics: false, brainGymnastics: false, warmUpExercise: false }).length === 0);
+  const mixed = mat({ ocularGymnastics: false, brainGymnastics: true, warmUpExercise: true });
+  const mixedRow = itemToRow(mixed);
+  check('Gimnasias ↔ fila: cada casilla va a su columna y vuelve igual (y ya no existe la columna del contador)',
+    mixedRow.gimnasia_ocular === false && mixedRow.gimnasia_cerebral === true && mixedRow.ejercicio_calentamiento === true && !('gimnasia_por_sesion' in mixedRow)
+    && same(itemFromRow(mixedRow), mixed));
+  check('Gimnasias: valen en cualquier modo de entrenamientos (General o Variable): se guardan igual',
+    (['General', 'Variable'] as const).every(mode => {
+      const m = mat({ trainingMode: mode, sessions: 2, variableTrainings: mode === 'Variable' ? [{ session: 1, trainings: 2 }, { session: 2, trainings: 3 }] : undefined, ocularGymnastics: true, brainGymnastics: false, warmUpExercise: true });
+      const back = itemFromRow(itemToRow(m));
+      return back.ocularGymnastics === true && back.brainGymnastics === false && back.warmUpExercise === true && back.trainingMode === mode;
+    }));
+  const noneRow = itemToRow(mat({ ocularGymnastics: undefined, brainGymnastics: undefined, warmUpExercise: undefined }));
+  check('Gimnasias: un material sin ninguna marcada se guarda como «no, no, no» (no como nulo)', noneRow.gimnasia_ocular === false && noneRow.gimnasia_cerebral === false && noneRow.ejercicio_calentamiento === false);
+  const bookRow = itemToRow(book('B-9', { ocularGymnastics: true, brainGymnastics: true, warmUpExercise: true }));
+  check('Gimnasias: solo el material educativo las guarda; en un libro quedan en nulo aunque el formulario las haya tenido antes de cambiar de tipo',
+    bookRow.gimnasia_ocular === null && bookRow.gimnasia_cerebral === null && bookRow.ejercicio_calentamiento === null && activeGymnastics(itemFromRow(bookRow)).length === 0);
+  check('Gimnasias: el artículo de partida (el material) trae las casillas que se cargan en la base', same(activeGymnastics(mat()), ['Gimnasia ocular', 'Gimnasia cerebral']));
+
+  const m37 = read('supabase/migrations/20261130100000_gimnasias_del_material.sql');
+  const d37 = read('supabase/deshacer/20261130100000_gimnasias_del_material.down.sql');
+  const crearEn37 = m37.slice(m37.indexOf('create or replace function public.crear_articulos('));
+  check('0037: agrega las tres casillas, deja «no» en los materiales que ya existen y elimina el contador',
+    /add column gimnasia_ocular boolean,\s+add column gimnasia_cerebral boolean,\s+add column ejercicio_calentamiento boolean/.test(m37)
+    && /set gimnasia_ocular = false, gimnasia_cerebral = false, ejercicio_calentamiento = false where tipo = 'Material educativo'/.test(m37)
+    && /drop column gimnasia_por_sesion/.test(m37));
+  check('0037: crear_articulos guarda las tres casillas y ya no nombra el contador (ni en la lista de columnas, ni en los valores, ni en lo que recibe)',
+    (crearEn37.match(/gimnasia_ocular, gimnasia_cerebral, ejercicio_calentamiento/g) ?? []).length === 2
+    && (crearEn37.match(/x\.gimnasia_ocular, x\.gimnasia_cerebral, x\.ejercicio_calentamiento/g) ?? []).length === 2
+    && (crearEn37.match(/gimnasia_ocular boolean, gimnasia_cerebral boolean, ejercicio_calentamiento boolean/g) ?? []).length === 2
+    && !/gimnasia_por_sesion/.test(crearEn37) && /Indique el precio de referencia \(USD\) de cada artículo/.test(crearEn37) && /app\.permite\('log-catalogo:create'\)/.test(crearEn37));
+  check('0037: tiene su archivo para deshacer (vuelve el contador con las casillas marcadas, se quitan las casillas y crear_articulos queda como en la 0016)',
+    /add column gimnasia_por_sesion integer check/.test(d37) && /drop column gimnasia_ocular, drop column gimnasia_cerebral, drop column ejercicio_calentamiento/.test(d37)
+    && d37.slice(d37.indexOf('create or replace function public.crear_articulos(')).includes('gimnasia_por_sesion integer')
+    && !/gimnasia_ocular/.test(d37.slice(d37.indexOf('create or replace function public.crear_articulos('))));
+  check('0037: cada función que pide la base existe en el registro de funciones', [...m37.matchAll(/(?:exigir|permite)\('([a-z-]+:[a-z_]+)'/g)].every(x => !!capabilityById(x[1])));
+
+  const catalogSrc = read('src/pages/logistics/ItemCatalog.tsx');
+  const generalAt = catalogSrc.indexOf("{formData.trainingMode === 'General' && (");
+  let generalEnd = -1;
+  for (let k = generalAt + "{formData.trainingMode === 'General' && ".length, depth = 0; k < catalogSrc.length; k++) {
+    if (catalogSrc[k] === '(') depth++;
+    else if (catalogSrc[k] === ')' && --depth === 0) { generalEnd = k; break; }
+  }
+  const gymAt = catalogSrc.indexOf('GYMNASTICS_OPTIONS.map');
+  check('El formulario del material muestra las casillas de gimnasias en cualquier modo: están fuera del bloque que solo se ve en modo General (que queda con «Entrenamientos por sesión»)',
+    generalAt > 0 && generalEnd > generalAt && gymAt > generalEnd && /Entrenamientos por sesión/.test(catalogSrc.slice(generalAt, generalEnd)) && !/Gimnasia/.test(catalogSrc.slice(generalAt, generalEnd))
+    && /type="checkbox"[\s\S]{0,200}checked=\{!!formData\[o\.key\]\}/.test(catalogSrc.slice(gymAt)));
+  const detailAt = catalogSrc.indexOf("{selectedItem.trainingMode === 'General' && (");
+  let detailEnd = -1;
+  for (let k = detailAt + "{selectedItem.trainingMode === 'General' && ".length, depth = 0; k < catalogSrc.length; k++) {
+    if (catalogSrc[k] === '(') depth++;
+    else if (catalogSrc[k] === ')' && --depth === 0) { detailEnd = k; break; }
+  }
+  check('El detalle del artículo muestra las gimnasias activas en cualquier modo (fuera del bloque de modo General, que queda con «Entrenamientos»)',
+    detailAt > 0 && detailEnd > detailAt && /Entrenamientos/.test(catalogSrc.slice(detailAt, detailEnd)) && !/activeGymnastics|Gimnasia/.test(catalogSrc.slice(detailAt, detailEnd))
+    && catalogSrc.indexOf('activeGymnastics(selectedItem)') > detailEnd);
+  check('Ya no queda en el sistema el contador «gimnasias por sesión»', ['src/pages/logistics/ItemCatalog.tsx', 'src/utils/itemsDb.ts', 'src/utils/inventory.ts', 'src/context/DataContext.tsx', 'src/data/seedCatalog.ts', 'src/utils/itemImport.ts']
+    .every(f => !/gymnasticsPerSession|gimnasia_por_sesion|Gimnasias por sesión/.test(read(f))));
 
   const seedFile = read('supabase/seed/articulos_y_recetas.sql');
   check('La carga de partida (supabase/seed/articulos_y_recetas.sql) está al día con los datos de ejemplo', seedFile === renderItemsSeedSql().replace(/\r\n/g, '\n'), 'ejecute: npx tsx scripts/doc-articulos-seed.ts');

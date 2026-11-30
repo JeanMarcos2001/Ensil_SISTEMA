@@ -82,7 +82,7 @@ Lo que **no cambia**: las reglas de la base (cupos, cruces, 24 horas, responsabl
 
 ## Diseño
 
-1. **La base no cambia de reglas; se le agregan índices** (migración 0037, sin cambio de comportamiento; la 0034 es la recepción anticipada de transferencias, la 0035 el hueco de caja y la 0036 el número de matrícula): `asesorias (fecha)`, `asesorias (alumno_id, fecha)`, `asesorias (matricula_id) where es_primera`, `asesorias (estado)` para las abiertas, `psy_eventos (ref_id)`, `seguimientos (alumno_id, fecha)` y `actividades (fecha)`. Se confirma con `get_advisors` y `EXPLAIN`.
+1. **La base no cambia de reglas; se le agregan índices** (migración 0038, sin cambio de comportamiento; la 0034 es la recepción anticipada de transferencias, la 0035 el hueco de caja, la 0036 el número de matrícula y la 0037 las gimnasias del material educativo): `asesorias (fecha)`, `asesorias (alumno_id, fecha)`, `asesorias (matricula_id) where es_primera`, `asesorias (estado)` para las abiertas, `psy_eventos (ref_id)`, `seguimientos (alumno_id, fecha)` y `actividades (fecha)`. Se confirma con `get_advisors` y `EXPLAIN`.
 2. **El repositorio de la agenda** gana lecturas parciales: `loadBase({ from, to })` (ventana + primeras asesorías + abiertas + cupos + políticas + cronogramas y actividades de los meses de la ventana con sus inscritos), `loadRange({ from, to })`, `loadStudent(studentId)` (con su historial y seguimiento) y `loadEvents(ids)`. `loadAll` desaparece.
 3. **`utils/agendaCoverage.ts` (regla pura)**: qué rangos de fechas y qué alumnos ya están cargados, cómo se suman (unión de rangos), qué falta para cubrir un pedido (`missingRanges`). Con su `check-agenda-coverage.ts`.
 4. **`useAgenda`** guarda la cobertura junto con las filas, junta los pedidos iguales que llegan a la vez y los mezcla con `mergeAgendaRows` (ya existe). Después de cada operación sigue releyendo solo las filas tocadas (`refreshFor`): eso no cambia.
@@ -93,7 +93,7 @@ Lo que **no cambia**: las reglas de la base (cupos, cruces, 24 horas, responsabl
 
 | # | Qué | Se prueba con |
 |---|---|---|
-| **12A** | **Medición del volumen** (ver «Por qué»), índices (migración 0037) + repositorio con lecturas parciales + `agendaCoverage` + `check-agenda-coverage.ts`. Todavía nada cambia en pantalla: `loadAll` sigue ahí. | Copia de la base con asesorías de mentira en varios tamaños: tiempo de inicio de sesión y de cada lectura con y sin índice |
+| **12A** | **Medición del volumen** (ver «Por qué»), índices (migración 0038) + repositorio con lecturas parciales + `agendaCoverage` + `check-agenda-coverage.ts`. Todavía nada cambia en pantalla: `loadAll` sigue ahí. | Copia de la base con asesorías de mentira en varios tamaños: tiempo de inicio de sesión y de cada lectura con y sin índice |
 | **12B** | Inicio de sesión con la **carga base** (sin historial ni seguimiento); Programación, Cupos, Recordatorios, Dashboard y disponibilidad del personal funcionan con la ventana. | Prueba de equivalencia + navegador con datos de mentira |
 | **12C** | Bajo pedido: Historial del alumno, ficha de matrícula, registrar sesión, Alumnos, calendario fuera de la ventana. | Navegador con datos de mentira; revisar que cada pantalla diga «Cargando…» y se complete |
 | **12D** | Bajo pedido por rango: reportes y Auditoría; se retira `loadAll`; se mide el inicio de sesión con el volumen simulado. | Medición antes/después y los 56+ `check-*` |
