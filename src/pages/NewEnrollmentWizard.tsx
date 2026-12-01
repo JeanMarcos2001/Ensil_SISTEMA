@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Check, CheckCircle2, X } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { Modal } from '../components/ui/Modal';
 import { useData } from '../context/DataContext';
+import { useUnloadWarning } from '../hooks/useUnloadWarning';
 import {
   DRAFT_KEY,
   availablePaymentTypesFor,
@@ -14,6 +16,7 @@ import {
   validatePayments,
   validateProgram,
   validateStudents,
+  wizardHasProgress,
   type EnrollmentCatalogs,
   type EnrollmentDraft,
 } from '../utils/enrollment';
@@ -85,6 +88,8 @@ export function NewEnrollmentWizard({ onClose }: NewEnrollmentWizardProps) {
       },
     };
   });
+  // El registro con el que se abrió el asistente: sirve para saber si hay avance que perder (`wizardHasProgress`)
+  const [openedAs] = useState(() => JSON.stringify(draft));
   const [errors, setErrors] = useState<string[]>([]);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -201,17 +206,28 @@ export function NewEnrollmentWizard({ onClose }: NewEnrollmentWizardProps) {
     setShowCancelConfirm(false);
     onClose();
   };
-  const handleCancel = () => {
-    const hasProgress = step > 1 || draft.holders.some(h => h.names || h.docNumber);
+
+  // Con avance sin guardar (y sin haber terminado de registrar), cerrar o recargar la ventana del navegador pide confirmación
+  const hasProgress = !result && wizardHasProgress(step, draft, openedAs);
+  useUnloadWarning(hasProgress);
+
+  /**
+   * Todo intento de cerrar el panel pasa por aquí: el clic afuera, la «X» de arriba y «Cancelar». Con avance se pregunta si guardarlo o descartarlo
+   * (nada se pierde sin que la persona lo decida); sin nada que perder se cierra directo y no se toca el borrador que ya estuviera guardado.
+   * Mientras se guarda la matrícula no se cierra.
+   */
+  const requestClose = () => {
+    if (saving) return;
     if (hasProgress) setShowCancelConfirm(true);
-    else discardAndExit();
+    else onClose();
   };
 
   const stepProps = { draft, update, catalogs, quote, today };
 
-  // ---- Pantalla de éxito
+  // ---- Pantalla de éxito (ya se guardó todo: no hay nada que confirmar al cerrar)
   if (result) {
     return (
+      <Modal isOpen onClose={onClose} title="Registrar nueva matrícula" size="7xl">
       <div className="flex flex-col items-center justify-center h-[75vh] -m-6 px-8 text-center space-y-5">
         <CheckCircle2 size={56} className="text-success-text" />
         <div>
@@ -239,10 +255,13 @@ export function NewEnrollmentWizard({ onClose }: NewEnrollmentWizardProps) {
           </div>
         </div>
       </div>
+      </Modal>
     );
   }
 
   return (
+    <>
+    <Modal isOpen onClose={requestClose} title="Registrar nueva matrícula" size="7xl">
     <div className="flex flex-col h-[75vh] -m-6">
       <div className="flex flex-1 min-h-0">
         {/* Progress Indicator (Left Sidebar) */}
@@ -322,7 +341,7 @@ export function NewEnrollmentWizard({ onClose }: NewEnrollmentWizardProps) {
 
       {/* Footer Actions */}
       <div className="flex justify-between items-center pl-[8vw] pr-[8vw] py-4 border-t border-border-soft shrink-0 bg-surface">
-        <Button variant="ghost" onClick={handleCancel}>Cancelar</Button>
+        <Button variant="ghost" onClick={requestClose}>Cancelar</Button>
         <div className="flex gap-3">
           {step > 1 && <Button variant="secondary" onClick={prev}>Atrás</Button>}
           {step < STEPS.length ? (
@@ -332,8 +351,10 @@ export function NewEnrollmentWizard({ onClose }: NewEnrollmentWizardProps) {
           )}
         </div>
       </div>
+    </div>
+    </Modal>
 
-      {/* Cancel Confirmation Modal */}
+      {/* Confirmación al cerrar con avance (clic afuera, «X» o «Cancelar»): va fuera del panel para cubrir toda la pantalla */}
       {showCancelConfirm && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in">
           <div className="bg-surface rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden animate-in zoom-in-95">
@@ -360,6 +381,6 @@ export function NewEnrollmentWizard({ onClose }: NewEnrollmentWizardProps) {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

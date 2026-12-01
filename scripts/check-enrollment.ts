@@ -4,11 +4,13 @@
  */
 import type {
   Assignment, Branch, LeadSource, Level, PaymentPart, PaymentType, Program, Promotion, Staff, Tariff, Payment } from '../src/context/DataContext';
+import { readFileSync } from 'node:fs';
 import {
   buildEnrollmentBatch, emptyDraft, emptyPerson, emptyStudent, getInterviewerOptions, quoteEnrollment,
-  validateContext, validatePayments, validateProgram, validateHolders,
+  validateContext, validatePayments, validateProgram, validateHolders, wizardHasProgress,
   type DraftPerson, type EnrollmentCatalogs, type EnrollmentDraft, type ExistingState,
 } from '../src/utils/enrollment';
+import { warnBeforeUnload } from '../src/hooks/useUnloadWarning';
 import { generateBreakdown, resolveScheduleMode, sumBreakdown } from '../src/utils/tariffs';
 import { validateStudents } from '../src/utils/enrollment';
 
@@ -472,6 +474,45 @@ const build = (d: EnrollmentDraft, c = catalogs(), s = empty) => buildEnrollment
   const indep = draftWith([{ program: 'KIDS', level: 'K1', type: 'CONT' }], 'independiente');
   indep.holders[0] = { ...holder(5), phone: '' };
   check('Independiente: el teléfono sigue siendo obligatorio (paso Titulares)', validateHolders(indep, catalogs(), TODAY).some(m => /teléfono/.test(m)));
+}
+
+// ---------- Cerrar el asistente con avance sin guardar: confirmación (clic afuera, «X», «Cancelar» y cerrar la ventana del navegador)
+{
+  const read = (p: string) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+  const copy = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+  const opened = emptyDraft(TODAY, '');
+  const openedJson = JSON.stringify(opened);
+  check('Asistente: recién abierto y sin tocar nada, no hay avance que perder (se cierra directo)', !wizardHasProgress(1, copy(opened), openedJson));
+  check('Asistente: pasar del primer paso es avance', wizardHasProgress(2, copy(opened), openedJson));
+  const withName = copy(opened); withName.holders[0].names = 'Ana';
+  check('Asistente: un titular con nombre es avance', wizardHasProgress(1, withName, openedJson));
+  const withDoc = copy(opened); withDoc.holders[0].docNumber = '12345678';
+  check('Asistente: un titular con documento es avance', wizardHasProgress(1, withDoc, openedJson));
+  const onlyStep1 = copy(opened); onlyStep1.context.leadSourceId = 'L1'; onlyStep1.context.observation = 'Vino recomendado';
+  check('Asistente: completar solo el primer paso (origen, observación…) también es avance (antes se perdía sin preguntar)', wizardHasProgress(1, onlyStep1, openedJson));
+  const back = copy(onlyStep1); back.context.leadSourceId = ''; back.context.observation = '';
+  check('Asistente: dejar el registro como se abrió deja de ser avance', !wizardHasProgress(1, back, openedJson));
+  const renewal = copy(opened); renewal.holders[0].names = 'Ana';
+  check('Asistente: abierto con un borrador que ya trae titular (renovación o borrador guardado) cuenta como avance: cerrarlo pregunta si guardar o descartar', wizardHasProgress(1, renewal, JSON.stringify(renewal)));
+
+  let prevented = false;
+  const unload: { preventDefault: () => void; returnValue?: unknown } = { preventDefault: () => { prevented = true; } };
+  warnBeforeUnload(unload);
+  check('Navegador: el aviso al cerrar o recargar la ventana pide confirmación (preventDefault y returnValue vacío, lo que exigen los navegadores)', prevented && unload.returnValue === '');
+
+  const wiz = read('src/pages/NewEnrollmentWizard.tsx');
+  const shell = read('src/components/layout/AppShell.tsx');
+  check('El panel del asistente trae su propia ventana y toda forma de cerrarla (clic afuera, «X» y «Cancelar») pasa por la misma función',
+    /<Modal isOpen onClose=\{requestClose\} title="Registrar nueva matrícula" size="7xl">/.test(wiz) && /<Button variant="ghost" onClick=\{requestClose\}>Cancelar<\/Button>/.test(wiz) && !/handleCancel/.test(wiz));
+  check('Con avance, cerrar pregunta (guardar y salir, descartar y salir, seguir editando); sin avance se cierra directo sin tocar el borrador guardado; mientras guarda no se cierra',
+    /const requestClose = \(\) => \{\s*if \(saving\) return;\s*if \(hasProgress\) setShowCancelConfirm\(true\);\s*else onClose\(\);\s*\};/.test(wiz)
+    && /onClick=\{saveDraftAndExit\}>Sí, guardar y salir/.test(wiz) && /onClick=\{discardAndExit\}/.test(wiz) && /Cancelar y seguir editando/.test(wiz));
+  check('Al terminar de registrar, el panel se cierra sin preguntar (ya se guardó todo)', /if \(result\) \{\s*return \(\s*<Modal isOpen onClose=\{onClose\}/.test(wiz));
+  check('Cerrar o recargar la ventana del navegador con avance sin guardar pide confirmación (y no cuando ya se registró)',
+    /const hasProgress = !result && wizardHasProgress\(step, draft, openedAs\);\s*useUnloadWarning\(hasProgress\);/.test(wiz) && /const \[openedAs\] = useState\(\(\) => JSON\.stringify\(draft\)\);/.test(wiz));
+  check('La pregunta de guardar o descartar va fuera del panel (cubre toda la pantalla)', wiz.lastIndexOf('</Modal>') < wiz.indexOf('{showCancelConfirm && ('));
+  check('AppShell ya no cierra el asistente directo con el clic afuera: lo monta con su propia ventana y confirmación',
+    /\{isEnrollmentWizardOpen && <NewEnrollmentWizard onClose=\{\(\) => setIsEnrollmentWizardOpen\(false\)\} \/>\}/.test(shell) && !/isOpen=\{isEnrollmentWizardOpen\}/.test(shell));
 }
 
 console.log(failed === 0 ? '\nTodo correcto.' : `\n${failed} caso(s) fallaron.`);

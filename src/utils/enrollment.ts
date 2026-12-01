@@ -177,6 +177,15 @@ export const emptyDraft = (today: string, branchId = ''): EnrollmentDraft => ({
   paymentDocs: {},
 });
 
+/**
+ * ¿El asistente de matrícula tiene avance que perder? Sí si se pasó del primer paso, si hay un titular con nombre o documento, o si el registro
+ * cambió respecto de como se abrió (`openedAs` = el registro con el que se abrió, en JSON; así también cuenta lo que se completó solo en el primer
+ * paso). Con avance, cerrar el panel (clic afuera, la «X» o «Cancelar») o la ventana del navegador pide confirmación; sin nada que perder, se cierra directo.
+ */
+export function wizardHasProgress(step: number, draft: EnrollmentDraft, openedAs: string): boolean {
+  return step > 1 || draft.holders.some(h => !!h.names || !!h.docNumber) || JSON.stringify(draft) !== openedAs;
+}
+
 /** Persona efectiva de un alumno. En modo independiente el Alumno 1 ES el titular (no se duplica). */
 export function studentPerson(draft: EnrollmentDraft, index: number): DraftPerson {
   return index === 0 && draft.mode === 'independiente' ? draft.holders[0] : draft.students[index].person;

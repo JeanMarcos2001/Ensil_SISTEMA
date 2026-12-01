@@ -1162,3 +1162,15 @@ Si algo falla, todo se deshace y los números quedan libres: **sin repetidos y s
 **Cómo se pasa a digital.** Por oleadas de sedes (3 o 4, luego otras 3…). Antes de empezar a matricular en el sistema, cada oleada carga **solo sus matrículas activas** con el número que ya tienen impreso (por debajo del primer número del sistema); las terminadas no se cargan. Esa carga es un trabajo aparte; la base solo exige que el número empiece con el código de una sede y que el correlativo no se repita. **Confirmado por el usuario (2026-11-24):** el correlativo de papel de hoy ya es único para todo el grupo (si Piura usó el 1781, ninguna otra sede lo usó), así que la carga de las matrículas activas no choca con el índice único del correlativo.
 
 **Cómo se prueba.** `npx tsx scripts/check-matricula-number.ts` (reglas y cableado), `check-draft-ids.ts`, `check-enrollment.ts`, `check-business.ts` y `check-real-org.ts`; la base, contra una copia con cuentas de dos sedes (asignación, correlativo nacional, primer número, sede sin código, bloqueo del código, contrato y ficha, deshacer y volver a aplicar).
+
+## Registro de matrícula: cerrar el panel sin perder el avance (2026-11-30)
+
+**Qué pasaba.** El panel «Registrar nueva matrícula» se cerraba al hacer clic afuera o en la «X» de la esquina, y todo lo escrito se perdía sin avisar. Solo el botón «Cancelar» preguntaba.
+
+**Qué pasa ahora.**
+- **Las tres formas de cerrar el panel (clic afuera, «X» de la esquina y «Cancelar») hacen lo mismo.** Si hay avance sin guardar, sale la pregunta «¿Guardar progreso?» con tres opciones: «Sí, guardar y salir» (el borrador queda en el navegador para continuar después), «No, descartar y salir» y «Cancelar y seguir editando» (no se pierde nada). Si no hay nada que perder, el panel se cierra directo y no se toca un borrador que ya estuviera guardado.
+- **Qué cuenta como avance:** pasar del primer paso, tener un titular con nombre o documento, o haber cambiado cualquier dato respecto de cómo se abrió el asistente (por ejemplo, solo completar el origen del contacto o la observación del primer paso: antes eso se perdía sin preguntar). Un borrador guardado o una renovación, que ya traen titular, cuentan como avance.
+- **Cerrar o recargar la ventana del navegador** con avance sin guardar muestra el aviso del propio navegador («¿Salir del sitio?…»). El texto lo pone el navegador y no se puede cambiar. Si se confirma la salida, **lo no guardado se pierde**: el borrador solo se guarda con «Sí, guardar y salir».
+- **Cuándo no pregunta:** al terminar de registrar (pantalla «Matrículas registradas») el panel se cierra directo y el aviso del navegador se apaga, y mientras se está guardando la matrícula el panel no se cierra.
+
+**Cómo se prueba.** `npx tsx scripts/check-enrollment.ts` (la regla `wizardHasProgress`, el aviso del navegador y el cableado del panel) y, en el navegador, el asistente montado con datos de mentira: clic afuera sin avance (cierra), con avance (pregunta), «Cancelar y seguir editando» (sigue con lo escrito), la «X», «Sí, guardar y salir» (queda el borrador y se apaga el aviso del navegador) y reabrir (recupera lo guardado).

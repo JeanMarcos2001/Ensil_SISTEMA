@@ -200,15 +200,8 @@ export function AppShell() {
         </div>
       </div>
 
-      {/* Global Enrollment Wizard */}
-      <Modal 
-        isOpen={isEnrollmentWizardOpen} 
-        onClose={() => setIsEnrollmentWizardOpen(false)} 
-        title="Registrar nueva matrícula"
-        size="7xl"
-      >
-        <NewEnrollmentWizard onClose={() => setIsEnrollmentWizardOpen(false)} />
-      </Modal>
+      {/* Global Enrollment Wizard: trae su propia ventana y, con avance sin guardar, pide confirmación antes de cerrarse (clic afuera, «X», «Cancelar» o cerrar el navegador) */}
+      {isEnrollmentWizardOpen && <NewEnrollmentWizard onClose={() => setIsEnrollmentWizardOpen(false)} />}
 
       {/* Settings Modal */}
       <Modal
