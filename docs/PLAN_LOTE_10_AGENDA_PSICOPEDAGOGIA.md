@@ -1,6 +1,6 @@
 # Lote 10 — La agenda de Psicopedagogía pasa a la base (diseño)
 
-Documento de trabajo del **2026-11-13**. Es lo último del sistema que sigue solo en memoria (aparte de los avisos, que tienen su propio lote de mensajería). Se construye en **tres entregas**, cada una con su migración, y se sube a `main` solo cuando el usuario diga «sube».
+Documento de trabajo del **2026-11-13**. Era lo último del sistema que seguía solo en memoria. **Las tres entregas están aplicadas y subidas (2026-11-14 y 16); falta probarlas con cuentas reales.** Se construye en **tres entregas**, cada una con su migración, y se sube a `main` solo cuando el usuario diga «sube».
 
 | Entrega | Qué pasa a la base | Migración |
 |---|---|---|

@@ -1,8 +1,8 @@
 # Datos reales y datos de prueba (para marcar)
 
-Creado el 2026-11-23. **Cómo usarlo:** en la última columna cambie `[ ]` por `[x]` en «Real» o en «Prueba». La columna «Lo que entendí» sale de lo que usted dijo el 2026-11-23 y de lo que decía `CLAUDE.md`; donde dice **Por confirmar** hay una duda.
+Creado el 2026-11-23; cifras actualizadas el 2026-12-14. **Cómo usarlo:** en la última columna cambie `[ ]` por `[x]` en «Real» o en «Prueba». La columna «Lo que entendí» sale de lo que usted dijo el 2026-11-23 y de lo que decía `CLAUDE.md`; donde dice **Por confirmar** hay una duda.
 
-«Filas hoy» es lo que tiene la base de verdad (consulta de solo lectura del 2026-11-23).
+«Filas hoy» es lo que tiene la base de verdad (consulta de solo lectura del 2026-12-14).
 
 **Para qué sirve:** antes de cargar los datos reales, con esta lista se arma un script que borre **solo** lo marcado «Prueba» (con su visto bueno y comprobándolo después con consultas). Lo marcado «Real» no se toca.
 
@@ -40,8 +40,8 @@ Creado el 2026-11-23. **Cómo usarlo:** en la última columna cambie `[ ]` por `
 
 | # | Dato | Filas hoy | Lo que entendí | Su marca |
 |---|---|---|---|---|
-| 16 | Artículos | 5 | Real (lo dijo usted); `CLAUDE.md` decía de prueba, **confirme artículo por artículo** | [ ] Real  [ ] Prueba |
-| 17 | Precios de los artículos | 3 | **Por confirmar** | [ ] Real  [ ] Prueba |
+| 16 | Artículos | 10 | Real (lo dijo usted); `CLAUDE.md` decía de prueba, **confirme artículo por artículo** | [ ] Real  [ ] Prueba |
+| 17 | Precios de los artículos | 8 | **Por confirmar** | [ ] Real  [ ] Prueba |
 | 18 | Recetas de materiales | 3 | **Por confirmar** | [ ] Real  [ ] Prueba |
 | 19 | Stock (las cantidades) | 20 | **Por confirmar** | [ ] Real  [ ] Prueba |
 | 20 | Kardex | 29 | **Mezcla**: los saldos iniciales y las ventas, entregas y envíos que salieron de las pruebas | [ ] Real  [ ] Prueba |
@@ -53,12 +53,12 @@ Creado el 2026-11-23. **Cómo usarlo:** en la última columna cambie `[ ]` por `
 
 | # | Dato | Filas hoy | Lo que entendí | Su marca |
 |---|---|---|---|---|
-| 24 | Titulares | 5 | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
-| 25 | Alumnos y su vínculo con el titular | 5 alumnos, 5 vínculos | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
-| 26 | Matrículas (tienen el número viejo `MAT-AAAA-NNN` y se quedan así hasta que se borren; las nuevas ya salen con el número de 7 dígitos) | 5 | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
-| 27 | Planes y cuotas | 5 planes, 18 cuotas | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
-| 28 | Pagos | 10 | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
-| 29 | Movimientos de caja | 11 | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
+| 24 | Titulares | 6 | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
+| 25 | Alumnos y su vínculo con el titular | 6 alumnos, 6 vínculos | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
+| 26 | Matrículas (tienen el número viejo `MAT-AAAA-NNN` y se quedan así hasta que se borren; las nuevas ya salen con el número de 7 dígitos) | 6 (5 con número viejo y `0740001`, por confirmar) | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
+| 27 | Planes y cuotas | 6 planes, 18 cuotas | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
+| 28 | Pagos | 11 | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
+| 29 | Movimientos de caja | 12 | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
 | 30 | Cierres de caja | 2 | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
 | 31 | Caja chica (fondo y movimientos) | 1 fondo, 3 movimientos | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
 | 32 | Solicitudes sobre matrículas | 1 | Prueba (lo dijo usted) | [ ] Real  [ ] Prueba |
@@ -67,8 +67,8 @@ Creado el 2026-11-23. **Cómo usarlo:** en la última columna cambie `[ ]` por `
 
 | # | Dato | Filas hoy | Lo que entendí | Su marca |
 |---|---|---|---|---|
-| 33 | Asesorías | 1 | Prueba (su reserva de prueba) | [ ] Real  [ ] Prueba |
-| 34 | Historial de asesorías y seguimiento | 3 eventos, 1 seguimiento | Prueba | [ ] Real  [ ] Prueba |
+| 33 | Asesorías | 2 | Prueba (su reserva de prueba) | [ ] Real  [ ] Prueba |
+| 34 | Historial de asesorías y seguimiento | 4 eventos, 1 seguimiento | Prueba | [ ] Real  [ ] Prueba |
 
 ## 7. Avisos
 

@@ -1,5 +1,7 @@
 # Revisión del proyecto — Sistema ENSIL
 
+> **Documento histórico.** Es la foto del 2026-10-07 y el registro de las etapas hasta el 23 de octubre. Casi todo lo señalado ya se corrigió; el estado actual está en `INFORME_ESTADO_DEL_PROYECTO.md`.
+
 **Fecha de revisión:** 2026-10-07 · **Rama:** `main` (commit `e91ad28`)
 **Alcance:** 77 archivos versionados, ≈ 23 870 líneas.
 

@@ -1,6 +1,6 @@
 # Plan hasta el lanzamiento a producción — Sistema ENSIL
 
-Documento de trabajo del **2026-11-06**. Reúne **todo lo que falta** para usar el sistema con matrículas y pagos reales: código, base de datos, configuraciones de los servicios, temas legales y fiscales, pruebas y el día del lanzamiento. Se actualiza al cerrar cada fase (marcar ☑ y anotar la fecha).
+Documento de trabajo del **2026-11-06**, actualizado el **2026-12-14**. Reúne **todo lo que falta** para usar el sistema con matrículas y pagos reales: código, base de datos, configuraciones de los servicios, temas legales y fiscales, pruebas y el día del lanzamiento. Se actualiza al cerrar cada fase (marcar ☑ y anotar la fecha).
 
 **Cómo leerlo:** primero el resumen (§1) y el orden (§2); después cada fase con sus casillas; al final, las decisiones que necesito de ti (§11) y los riesgos (§12).
 
@@ -10,17 +10,17 @@ Documento de trabajo del **2026-11-06**. Reúne **todo lo que falta** para usar 
 
 ---
 
-## 1. Dónde estamos hoy
+## 1. Dónde estamos hoy (actualizado el 2026-12-14)
 
 **Funciona en producción** (`ensil-sistema.vercel.app`, desde `main`):
-- Inicio de sesión real (correo y contraseña), invitación por correo para fijar la contraseña, «olvidé mi contraseña» y «reenviar acceso».
-- Guardado en Supabase de: Empresas, Filiales (sedes), Almacén central, Roles y sus funciones, Cuentas de usuario, Personal y Asignaciones, Contratos y Planilla, el catálogo comercial (programas, niveles, tipos de pago, tarifarios, promociones y orígenes de leads) y los artículos con sus precios de venta y recetas de materiales, con seguridad por función y por sede (RLS).
-- Reglas del acceso: una cuenta nace de una persona de Personal; el rol real se elige solo en Usuarios y se filtra por el lugar de trabajo; el Superusuario es solo para cuentas técnicas; alcance por sede en Personal y Asignaciones.
-- Hoy hay en la base: 6 empresas, 16 sedes, 1 almacén, 7 roles, 2 cuentas, 1 persona con su asignación; y las tablas de contratos y planillas (migración 0007, vacías todavía); el catálogo comercial de prueba (migración 0010): 4 programas, 4 niveles, 5 tipos de pago, 8 tarifarios, 2 promociones y 5 orígenes de leads; los artículos de prueba (migración 0011): 5 artículos, 3 precios y 3 recetas; el stock, el kardex, los envíos y las transferencias (migraciones 0012 y 0013) con el stock de partida; y los titulares y alumnos de prueba (migración 0014): 5 titulares y 5 alumnos.
+- Inicio de sesión real (correo y contraseña), invitación por correo, «olvidé mi contraseña» y «reenviar acceso».
+- **Todo el sistema guarda en Supabase** (la Fase 3 está hecha): organización, roles y cuentas, personal, contratos y planilla, oferta comercial, artículos y kits, logística (stock, tablero de envíos en vivo, transferencias entre sedes, requerimientos, recepciones), titulares y alumnos, matrículas, planes, pagos, caja, cierres, caja chica, solicitudes, cobranza, agenda de Psicopedagogía, cronogramas, recordatorios y avisos de la campana. 37 migraciones; 69 tablas, todas con seguridad por filas.
+- Las reglas se verifican con 59 scripts (3 547 casos), en verde el 2026-12-14, junto con `tsc` y `vite build`.
+- En la base hay hoy: 6 empresas, 16 sedes, 1 almacén, 7 roles, 5 cuentas, 4 fichas de personal, 6 alumnos, 6 matrículas (1 con el número nuevo: `0740001`), 10 artículos y 2 asesorías. **Casi todo sigue siendo de prueba** (ver [`DATOS_REALES_Y_DE_PRUEBA.md`](DATOS_REALES_Y_DE_PRUEBA.md)).
 
-**Todavía NO está en la base de datos** (vive en memoria y se pierde al recargar): la auditoría (la bandeja de «Mensajería» de ejemplo se retiró el 2026-11-21). (Matrículas, planes y cuotas, pagos, caja, cierres de caja, caja chica, notas de crédito, solicitudes y correcciones ya están en la base o en camino: ver el Lote 8 y el Lote 9.)
+**Lo que todavía no vive en la base:** los archivos adjuntos (solo se guarda el nombre). La auditoría es una vista calculada: no hay registro de cambios de roles, cuentas, sedes ni fichas de personal.
 
-> **Consecuencia:** el sistema **no puede usarse todavía con datos reales de alumnos ni dinero**. Eso es el centro de este plan (Fase 3). Todo lo demás lo rodea.
+> **Consecuencia:** para usarlo con datos reales de alumnos y dinero faltan la seguridad (Fase 0), los planes de pago (Fase 1), borrar lo de prueba y cargar lo real (Fase 2), lo legal (Fase 4) y las pruebas con cuentas reales (Fase 6). Informe completo: [`INFORME_ESTADO_DEL_PROYECTO.md`](INFORME_ESTADO_DEL_PROYECTO.md).
 
 **Estado de los servicios:**
 
@@ -32,7 +32,7 @@ Documento de trabajo del **2026-11-06**. Reúne **todo lo que falta** para usar 
 | GitHub `JeanMarcos2001/Ensil_SISTEMA` | Rama `main` publica directo | Sin integración continua ni protección de rama (§4) |
 | Dominio propio | Sin conectar | `ensilsistema.com` aparece disponible en Vercel (§4) |
 
-**Avisos del analizador de Supabase (hoy):** (1) *Leaked password protection* desactivada: requiere el plan Pro; (2) `inactivar_personal` es ejecutable por usuarios con sesión: **es intencional** (la función exige el permiso y el alcance por dentro) → se marca como aceptado; (3) 6 índices «sin uso»: es normal, aún no hay tráfico; no se tocan.
+**Avisos del analizador de Supabase (seguridad, 2026-12-14):** (1) *Leaked password protection* desactivada: requiere el plan Pro; (2) 62 funciones de la base que las cuentas con sesión pueden llamar: **es intencional** (cada una exige por dentro su función del registro y la sede); (3) `configuracion_matriculas` con seguridad por filas y sin políticas: **intencional** (solo la leen las funciones de la base).
 
 ---
 
@@ -96,7 +96,7 @@ Hoy es provisional (`ensil-sistema.vercel.app`).
 ### 4.4 Flujo de cambios e integración continua
 
 Hoy un `git push` a `main` **publica en producción sin pasar por nada**.
-- ☐ 🤖 **GitHub Actions**: correr `tsc`, `vite build` y los 31 `check-*` en cada subida (hoy se hace a mano). *(S)*
+- ☐ 🤖 **GitHub Actions**: correr `tsc`, `vite build` y los 59 `check-*` en cada subida (hoy se hace a mano). *(S)*
 - ☐ 🧑 **Proteger la rama `main`**: cambios por *pull request*, con la verificación en verde, antes de publicar. *(S)*
 - ☐ 🤖 Pasar los `check-*` a un ejecutor estándar (vitest) para que corran en CI con un reporte. *(M)*
 - ☐ 🤝 Regla de trabajo: **toda migración de la base se prueba primero en staging**, luego en producción, y se registra en `supabase_migrations.schema_migrations`. *(S)*
@@ -128,13 +128,13 @@ Lo que hoy tiene datos de prueba o está incompleto en la base.
 
 - 🟡 🤝 **Empresas:** las **6** están cargadas en la base (2026-11-07): SILEE y Colegio Ensil de las Américas (que ya estaban) y, nuevas, Editorial Ensil de las Américas Tacna, Ensil Int, Ensil Evolution S.R.L. y Ensil Revolution S.A.C. (cada una con su RUC). **Pendiente:** confirmar la razón social exacta de las cuatro nuevas contra la ficha RUC de SUNAT (se cargaron como las escribió el usuario y llevan esa nota en «Observaciones»; se corrigen en Organización → Empresas). *(S)*
 - 🟡 🤝 **Sedes:** **16 cargadas** en la base (2026-11-07), cada una con su empresa, dirección, referencia y teléfonos, con `supabase/seed/empresas_y_sedes_reales.sql`; la tabla de consulta está en [`DATOS_SEDES.md`](DATOS_SEDES.md) (ambos se generan con `scripts/doc-sedes-reales.ts`). Aclarado por el usuario: **Piura es de Ensil Evolution** (la de Colegio Ensil no cuenta; esa empresa queda sin sedes por ahora) y **San Isidro** también. **Ilo queda pendiente:** el usuario pidió no cargarla todavía (falta definir su empresa). *(S)*
-- ☐ 🧑 **Aplicar la migración 0036 (número de matrícula) y cargar los códigos de sede:** la migración (`supabase/migrations/20261124100000_numeracion_de_matriculas.sql`) y después `supabase/seed/codigos_de_sede.sql` (los 16 códigos que dictó el usuario; Ilo, 053, se agrega con su sede). Hasta entonces ninguna sede puede matricular con el número nuevo. *(S)*
-- ☐ 🧑 **Fijar el primer número del sistema al lanzar** (`update public.configuracion_matriculas set primer_numero = 2000;`, bien por encima del último número de papel: las sedes que siguen en papel continúan su numeración). *(S)*
+- ☑ **Número de matrícula y códigos de sede** (migración 0036 y `codigos_de_sede.sql` aplicados el 2026-11-24). La primera matrícula con el número nuevo, `0740001` de Chiclayo, se registró el 2026-11-30. Ilo (053) se agrega con su sede. *(S)*
+- ☐ 🧑 **Fijar el primer número del sistema al lanzar** (`update public.configuracion_matriculas set primer_numero = 2000;`, bien por encima del último número de papel: las sedes que siguen en papel continúan su numeración). Hoy vale 1 y la matrícula de prueba `0740001` ya usó el 1: **primero se borran los datos de prueba**. *(S)*
 - ☐ 🤝 **Pasar a digital las matrículas activas de papel, por oleadas de sedes:** cada oleada carga SOLO sus matrículas activas con el número que ya tienen impreso (por debajo del primer número del sistema) y recién entonces empieza a matricular en el sistema. El usuario confirmó (2026-11-24) que el correlativo de papel ya es único para todo el grupo. Ver `docs/REGLAS_DE_NEGOCIO.md` («Número de matrícula»). *(L)*
 - ☑ **Almacén central:** pertenece a la misma empresa que Los Olivos (SILEE); ya está así en la base (2026-11-07). Queda por confirmar con el contador que enviar libros a sedes de **otras** empresas (hay 6) es una operación entre empresas. *(S)*
 - ☐ 🤝 **Roles:** revisar los 7 roles de hoy, quitar el rol de prueba («Prueba01») y ajustar las funciones de cada plantilla con quien las va a usar. *(M)*
 - ☐ 🤝 **Personal real:** cargar las fichas, asignaciones (lugar + área + acceso Sí/No) y luego las cuentas, sede por sede. Cada cuenta recibe su invitación. *(M)*
-- ☐ 🤖 **Limpieza de lo que quedó de pruebas:** los scripts de datos de prueba (`filiales_de_prueba.sql`, cuyo encabezado ya no es cierto: Piura ahora es de Ensil Evolution; **`empresas_y_sedes_reales.sql` NO se limpia: son datos reales**), personas o cuentas de prueba en la base. Y corregir un par de comentarios de tablas que quedaron desactualizados (migración pequeña). *(S)*
+- ☐ 🤖 **Limpieza de lo que quedó de pruebas:** los scripts de datos de prueba (`filiales_de_prueba.sql`, cuyo encabezado ya no es cierto: Piura ahora es de Ensil Evolution; **`empresas_y_sedes_reales.sql` NO se limpia: son datos reales**), personas o cuentas de prueba en la base. Y corregir un par de comentarios de tablas que quedaron desactualizados (migración pequeña). La lista para marcar qué es real y qué es de prueba está en `DATOS_REALES_Y_DE_PRUEBA.md` (sin marcar todavía); el script de borrado está por construir. *(S)*
 
 ---
 
@@ -144,11 +144,11 @@ Es lo que más trabajo lleva. Se hace **por pasos, en este orden**, repitiendo e
 
 ### 6.0 Preparación (una vez)
 
-- ☐ 🤖 **Partir `DataContext`** (≈4 000 líneas, todo se repinta con cada cambio) en un contexto por dominio, con un acceso a datos intercambiable. Se hace paso a paso, a medida que cada dominio pasa a la base. *(XL, repartido)*
-- ☐ 🤖 **Relaciones por id, no por nombre:** sede, responsable de asesoría, programa y nivel de la matrícula hoy se guardan como texto. *(M)*
-- ☐ 🤖 **Un solo formato de fecha (ISO)**, edad calculada (no guardada), un generador único de ids (varios usan `Date.now()`), y **una sola función de «hoy» con hora de Lima** (hoy usa la del navegador). *(M)*
-- ☐ 🤖 **Operaciones con varios pasos = una sola transacción en la base** (función de Postgres): registrar un pago actualiza el plan, la caja y la auditoría; matricular crea alumno, titular, plan y cuotas. Si falla un paso, no queda nada a medias. *(L, transversal)*
-- ☐ 🤖 **Auditoría en la base** (quién, cuándo, qué cambió) para dinero, precios, recetas y permisos, con disparadores. Hoy no se registra quién cambia precios, recetas ni permisos. *(L)*
+- ☐ 🤖 **Partir `DataContext`** (3 600 líneas, todo se repinta con cada cambio) en un contexto por dominio, con un acceso a datos intercambiable. Se hace paso a paso, a medida que cada dominio pasa a la base. *(XL, repartido)*
+- ☑ 🤖 **Relaciones por id, no por nombre:** sede, responsable de asesoría, programa y nivel ya van por id en la base. *(M)*
+- 🟡 🤖 Fechas en ISO, edad calculada y códigos asignados por la base: hecho. **Falta** una sola función de «hoy» con hora de Lima en la pantalla (la base ya usa Lima en sus comprobaciones; la pantalla usa la hora del navegador). *(S)*
+- ☑ 🤖 **Operaciones con varios pasos = una sola transacción en la base** (una función atómica por acción: dinero, agenda, stock y envíos). Antes el ejemplo era: registrar un pago actualiza el plan, la caja y la auditoría; matricular crea alumno, titular, plan y cuotas. Si falla un paso, no queda nada a medias. *(L, transversal)*
+- 🟡 🤖 **Auditoría en la base:** precios, recetas, tarifarios, programas, matrículas, pagos, caja, envíos y asesorías guardan quién los creó o cambió. **Falta** para roles y sus funciones, cuentas, empresas, sedes, almacén y fichas de personal, y un registro de cambios. *(M)*
 
 ### 6.1 Sedes, almacén y empresas como única fuente  *(Lote 2 de la revisión)*
 
@@ -170,30 +170,30 @@ Es lo que más trabajo lleva. Se hace **por pasos, en este orden**, repitiendo e
 
 ### 6.4 Personas: titulares y alumnos
 
-- ☑ 🤖 Titulares, alumnos y su vínculo (2026-11-10, migración 0014): se leen al iniciar sesión, se crean y cambian por funciones de la base que validan otra vez (documento sin repetir, titular mayor de edad, situación del alumno…), matricular guarda las personas nuevas en una sola operación y los datos de menores solo los lee quien tiene una función que los muestre. *Queda para cuando pasen las matrículas:* limitarlos por sede y proteger los datos de menores con lo que pida el asesor legal (Fase 4). *(L)*
+- ☑ 🤖 Titulares, alumnos y su vínculo (2026-11-10, migración 0014): se leen al iniciar sesión, se crean y cambian por funciones de la base que validan otra vez (documento sin repetir, titular mayor de edad, situación del alumno…), matricular guarda las personas nuevas en una sola operación y los datos de menores solo los lee quien tiene una función que los muestre. Desde el Lote 8 se limitan por sede. *Falta:* lo que pida el asesor legal para datos de menores (Fase 4). *(L)*
 
 ### 6.5 Matrícula, plan, pagos y caja *(el corazón: aquí está el dinero)*
 
-- ☑ 🤖 Matrículas, planes y cuotas, pagos y reversas, caja (ingreso, egreso, depósito, venta y reversa), notas de crédito, grupos promocionales, refinanciación, mora, caída, reactivación, cambio de programa, traslado, contrato y ficha, extensión y entrega de materiales (2026-11-10, migración 0015; aplicada a la base real el 2026-11-10; **falta subir el código**): el cliente calcula con las reglas puras y la base guarda y vigila con una llamada atómica por acción (función del registro, tablas permitidas, sede, invariantes del dinero y stock en la misma operación); los pagos, la caja y las notas solo se agregan; se ve por sede (también alumnos y titulares). *(XL)*
-- ☐ 🤖 Lo que de este bloque sigue en memoria: política de cobranza, recordatorios y la plantilla del contrato (**9C**). ✅ Solicitudes (caída, reactivación, cambio de programa y traslado) con su historial y registro de correcciones, ya en el código (**9B**, migración 0018, en la MISMA operación atómica que la matrícula y el dinero; ya aplicada a la base el 2026-11-13; falta probarla en el navegador). ✅ **Los códigos del dinero ahora los asigna la base** (migración 0019: el más alto de TODAS las sedes con un candado por tipo, sin repetidos ni huecos; protege también contrato, ficha, lote de depósito y correlativo de las notas de crédito; ya en el código y aplicada a la base el 2026-11-13; falta probarla en el navegador). ✅ **Lo mismo para personal, asignaciones, contratos de personal y ajustes de planilla** (migración 0020: un disparador en la ficha y la asignación y envolturas que devuelven el código en las funciones de contratos y ajustes; ya en el código, falta que el usuario la pegue y probarla en el navegador). ✅ Cierres y reaperturas de caja y caja chica, **por sede**, ya en el código (**9A**, migración 0017; falta que el usuario la pegue y probarla en el navegador). Plan: `docs/PLAN_LOTE_9_CIERRES_SOLICITUDES_Y_COBRANZA.md`. *(L)*
-- ☐ 🤖 **Pruebas de «dinero cuadra»:** que la suma de pagos, cuotas, caja y cierres coincida siempre. *(Lo de pagos, cuotas y caja ya lo vigila la base en cada operación —cuota = monto − cobrado, plan = suma de cuotas abiertas, partes = monto—; falta cuadrar con los cierres, que siguen en memoria.)* *(M)*
+- ☑ 🤖 Matrículas, planes y cuotas, pagos y reversas, caja (ingreso, egreso, depósito, venta y reversa), notas de crédito, grupos promocionales, refinanciación, mora, caída, reactivación, cambio de programa, traslado, contrato y ficha, extensión y entrega de materiales (2026-11-10, migración 0015; aplicada a la base real y subida a `main` el 2026-11-10): el cliente calcula con las reglas puras y la base guarda y vigila con una llamada atómica por acción (función del registro, tablas permitidas, sede, invariantes del dinero y stock en la misma operación); los pagos, la caja y las notas solo se agregan; se ve por sede (también alumnos y titulares). *(XL)*
+- ☑ 🤖 Política de cobranza, recordatorios y plantilla del contrato (9C), solicitudes y correcciones (9B), cierres y caja chica por sede (9A) y códigos asignados por la base (migraciones 0019 y 0020): aplicados y subidos (2026-11-12 y 13). Falta probarlos con cuentas reales. Plan: `docs/PLAN_LOTE_9_CIERRES_SOLICITUDES_Y_COBRANZA.md`. *(L)*
+- ☐ 🤖 **Pruebas de «dinero cuadra»:** que la suma de pagos, cuotas, caja y cierres coincida siempre. *(Pagos, cuotas y caja ya los vigila la base en cada operación —cuota = monto − cobrado, plan = suma de cuotas abiertas, partes = monto— y un cierre avisa si quedó desactualizado; falta una prueba de punta a punta con datos reales que cuadre pagos, caja y cierres.)* *(M)*
 
 ### 6.6 Contratos y planilla  *(Lote 3)*
 
 - ☑ **Contratos y planilla en la base** (2026-11-07, migración 0007): cada contrato lleva su **empresa** (obligatoria, independiente de la sede donde trabaja; se puede cambiar con motivo y resguardos) y su cargo; la planilla es **de una empresa y un mes** (cada RUC cierra la suya, con boleta a su nombre y RUC) y al cerrar guarda la foto de las líneas; vacaciones y ajustes incluidos. Nadie escribe las tablas directo (solo funciones de la base que validan y dejan quién y cuándo); los **sueldos van en una tabla aparte** que solo lee quien tiene «Ver remuneraciones». Probado en una copia local de Postgres (121 casos) y con `check-contracts-db.ts`. Migraciones **0007 y 0008** (empresa editable) aplicadas el 2026-11-07. *(L)*
-- ☑ **El puente de la agenda** (2026-11-07): la agenda, la verificación y las matrículas leen el personal, las asignaciones y los contratos de la base (ya no hay personal de ejemplo); las asesorías y actividades siguen de ejemplo hasta que pasen los alumnos y las matrículas (6.7). *(M)*
+- ☑ **El puente de la agenda** (2026-11-07): la agenda, la verificación y las matrículas leen el personal, las asignaciones y los contratos de la base (ya no hay personal de ejemplo); desde el Lote 10 la agenda también está en la base. *(M)*
 - ☐ 🧑 **Validar con contabilidad** las tasas (AFP/ONP, UIT, RMV) y las reglas de renta de 5.ª categoría: hoy son referenciales y viven en `utils/payrollEngine.ts`. *(M)*
 
 ### 6.7 Psicopedagogía y verificación
 
-- ☐ 🤖 Asesorías y programación mensual, actividades especiales, seguimiento, capacidad, verificación de materiales **antes de la primera asesoría**. **Requisito de la verificación (2026-11-11), ya aplicado en la pantalla actual:** el kit es la primera opción; sin stock del kit se muestran los artículos sueltos («Buscar por componentes») y se permite una entrega parcial (verificación Incompleta); falta el botón «Avisar a Logística» (§6.8) y, cuando la agenda pase a la base, revisar la verificación completa (ver `docs/PENDIENTES_SISTEMA.md`, tandas 42 y 43). Que **los responsables de entrevistas y asesorías salgan de Personal** (hoy leen el personal de ejemplo). *(XL)*
+- ☑ 🤖 Asesorías, historial, seguimiento, cupos, cronogramas, actividades, recordatorios y verificación antes de la primera asesoría, con el botón «Avisar a Logística» (Lotes 10A, 10B, 10C y 11A; 2026-11-14 a 18). Falta probarlo con cuentas reales y el Lote 12 (la agenda por fechas). *(XL)*
 
 ### 6.8 Solicitudes, avisos y cierre del bloque
 
 - ☑ **(Lote 11A, 2026-11-18; migración 0026 y eventos aplicados) Aviso «Sin stock para verificar» a Logística** (botón «Avisar a Logística» en la verificación de materiales cuando no hay stock de nada; llega a quien tenga la función de logística central; lleva sede, matrícula, artículos que faltan y fecha de la primera asesoría; pedido del usuario el 2026-11-11, se construye junto con la mensajería).
 - ☑ **Solicitudes** (caída, reactivación, cambio, traslado) en la base (Lote 9B) y **avisos de la campana** en la base (Lote 11A: la base reparte cada aviso por función y sede; las alertas por regla se calculan al mostrar).
-- ☐ 🤖 El alcance por sede en **todas** las pantallas (hoy solo Stock, Kardex, Envíos, Transferencias, Recepciones, el asistente de matrícula y el Dashboard la respetan). *(L)*
-- ☐ 🤖 **Retirar el código y los datos de ejemplo** una vez que todo esté en la base. *(M)*
+- ☐ 🤖 **El selector de sede del encabezado en todas las pantallas.** Los datos ya llegan limitados por sede desde la base; pero quien ve varias sedes no puede filtrar con ese selector en Planes, Pagos, Verificación, Alumnos, Titulares, Personal, Contratos ni Asignaciones. *(M)*
+- 🟡 🤖 **Retirar el código y los datos de ejemplo.** La aplicación ya no carga datos de ejemplo (los `seed*` quedan para los `check-*` y las cargas). Queda código de la plantilla original sin uso: `src/data/mockData.ts`, `src/services/api.ts`, `src/hooks/useSupabaseQuery.ts` y los paquetes `express`, `@google/genai`, `dotenv`, `framer-motion` y `@supabase/server`. *(S)*
 
 ---
 
@@ -254,7 +254,7 @@ Hoy los recordatorios de cobranza se **preparan y se registran**, pero no se env
 - ☐ 🤖 **Pruebas por rol** (`PRUEBAS_POR_ROL.md`) con cuentas reales de cada rol: qué ve y qué puede cada uno, comprobado en pantalla, no solo en los scripts. *(M)*
 - ☐ 🤝 **Prueba real de alcance por sede:** dos cuentas de sedes distintas no deben verse entre sí en ninguna pantalla ni por la dirección de la base. *(M)*
 - ☐ 🤖 **Pruebas de extremo a extremo** de los flujos críticos (iniciar sesión → matricular → cobrar → cerrar caja → entregar materiales → asesoría). Hoy no hay pruebas de pantalla: solo scripts. *(L)*
-- ☐ 🤖 **Rendimiento:** el paquete principal pesa más de 500 kB; partirlo por pantallas (carga diferida) y revisar consultas con muchos datos. *(M)*
+- ☐ 🤖 **Rendimiento:** el paquete principal pesa 2,3 MB (587 kB comprimido; el 7 de octubre eran 1,1 MB); partirlo por pantallas (carga diferida) y revisar consultas con muchos datos. *(M)*
 - ☐ 🤖 **Pantallas «en construcción»** (Preferencias y Ayuda): terminarlas o quitarlas del menú. *(S)*
 - ☐ 🤖 **Revisión final de seguridad:** avisos de Supabase, políticas RLS de **cada tabla nueva**, claves en el repositorio, permisos de la función `usuarios`. *(M)*
 - ☐ 🤝 **Manual y capacitación** por rol (Administración, Caja, Psicopedagogía, Almacén, Ventas): guía corta con capturas y una sesión de práctica con datos de pruebas. *(M)*
@@ -307,11 +307,11 @@ Hoy los recordatorios de cobranza se **preparan y se registran**, pero no se env
 
 ## 12. Riesgos que conviene tener presentes
 
-1. **El piloto no puede empezar sin la Fase 3 completa para esa sede:** un solo dominio en memoria (por ejemplo, la caja) hace perder dinero registrado al recargar.
-2. **Mezclar datos de ejemplo con datos reales:** ya pasó una vez (los ids `STF-001` chocaban). Hasta retirar los datos de ejemplo, cada pantalla debe leer **de un solo mundo**.
+1. **Datos de prueba mezclados con los reales:** hoy la base tiene sobre todo datos de prueba; hay que borrarlos antes de la primera carga real.
+2. **Funciones sin ningún registro en la base real:** transferencias, requerimientos, cronogramas, actividades, recordatorios y notas de crédito. Están probadas con datos de mentira, no con cuentas reales.
 3. **Publicar directo a `main`:** un error llega a producción en minutos. La Fase 1.4 lo corrige.
 4. **Previsualizaciones apuntando a la base real:** corregir con el entorno de pruebas (1.3).
-5. **Dinero sin transacciones:** si un cobro falla a la mitad, el plan, la caja y la auditoría no coinciden. Por eso las operaciones con varios pasos van en la base (6.0).
+5. **Dinero:** las operaciones ya son atómicas en la base; el riesgo que queda es que todavía no se cuadró una caja de punta a punta con datos reales.
 6. **Datos de menores:** un error de acceso por sede es un problema legal, no solo técnico. Las pruebas de alcance (Fase 6) no son opcionales.
 7. **Dependencia de pocas personas** para el acceso (una sola cuenta de Superusuario y un solo correo de entrega): agregar una segunda cuenta técnica de respaldo y guardar las claves en un gestor.
 8. **Límites de los planes gratis** (correos, base de datos, pausa por inactividad): se resuelven con la Fase 1.1, antes del primer dato real.
@@ -333,4 +333,4 @@ Hoy los recordatorios de cobranza se **preparan y se registran**, pero no se env
 | 8 | Lanzamiento por olas al resto de sedes | 🤝 | L |
 | 9 | Después: facturación electrónica, mensajes, prospectos, portal | — | — |
 
-**Siguiente paso concreto:** Fase 0 (tú, hoy), las decisiones 1–5 de §11, y empezar la Fase 3 por 6.0 y 6.1 (preparación y sedes como fuente única).
+**Siguiente paso concreto (2026-12-14):** probar con las cuentas reales (transferencias, requerimientos, Psicopedagogía y cierres) y hacer la Fase 0; después, borrar lo de prueba y cargar lo real. Ver [`INFORME_ESTADO_DEL_PROYECTO.md`](INFORME_ESTADO_DEL_PROYECTO.md).

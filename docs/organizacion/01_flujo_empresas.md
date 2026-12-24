@@ -1,5 +1,7 @@
 # Flujo de Empresas
 
+> **Diagrama de diseño inicial.** Sigue vigente la regla: una empresa con filiales, almacenes o contratos no se elimina, se inactiva. Todavía no hay registro de cambios («Registrar auditoría»).
+
 **Objetivo:** Gestionar la razón social legal base del sistema.
 
 ## Reglas de Negocio

@@ -1,5 +1,7 @@
 # Prompts para Higgsfield: mapa de flujos del Sistema ENSIL (estado actual, 2026-10-30)
 
+> **Desactualizado** (flujos del 2026-10-30). Desde entonces cambiaron, entre otros, los envíos (tablero), las transferencias (sin aprobación), los requerimientos, el número de matrícula y se retiró «Mensajería». Actualizar antes de usarlo.
+
 ## Formato recomendado
 
 - **Papel:** A3 vertical = 297 × 420 mm = proporción 1 : 1,414.

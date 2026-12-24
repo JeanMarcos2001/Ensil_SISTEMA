@@ -24,7 +24,7 @@ Queda fuera de este lote (tienen su propio lote): la agenda de Psicopedagogía y
 
 ## 9A — Cierres de caja y caja chica por sede (migración 0017)
 
-**Estado (2026-11-12): hecho y verificado en el código** (`tsc`, `vite build`, los 40 `check-*`, la migración probada contra Postgres en memoria con 103 casos y su «deshacer»). **Falta que el usuario pegue la migración y la carga de partida, y probar en el navegador; no se sube a `main` antes** (la aplicación lee las tablas nuevas al iniciar sesión).
+**Estado (2026-11-12): hecho y verificado en el código** (`tsc`, `vite build`, los 40 `check-*`, la migración probada contra Postgres en memoria con 103 casos y su «deshacer»). **Aplicada a la base real y subida a `main` el 2026-11-12 (commit d356bb7); falta probarla con cuentas reales.**
 
 **Cambios respecto al diseño** (decididos al construirlo): el bloqueo de días cerrados va en un disparador propio de `movimientos_caja` (no toca la función `aplicar_cambios_matricula` del Lote 8); la lista de categorías, medios y motivos de la caja chica se repite en la base y `check-cash-boxes-db.ts` la compara con la del sistema; el reporte de caja chica de todas las sedes suma el fondo y lo que falta reponer sede por sede.
 
@@ -57,7 +57,7 @@ Sistema → Cierres (columna Sede; cerrar eligiendo sede), Caja (el estado y «A
 
 ## 9B — Solicitudes y correcciones de matrículas (migración 0018)
 
-**Estado (2026-11-12): hecho y verificado en el código** (`tsc`, `vite build`, los 41 `check-*`, la migración probada contra Postgres en memoria con más de 120 casos —también con los payloads que arma el propio cliente— y su «deshacer»). **Falta que el usuario pegue la migración y la carga de partida; no se sube a `main` antes** (la aplicación lee las tablas nuevas al iniciar sesión). Diseño:
+**Estado (2026-11-12): hecho y verificado en el código** (`tsc`, `vite build`, los 41 `check-*`, la migración probada contra Postgres en memoria con más de 120 casos —también con los payloads que arma el propio cliente— y su «deshacer»). **Aplicada a la base real y subida a `main` el 2026-11-13 (commit b5cc039); falta probarla con cuentas reales.** Diseño:
 
 ### Tablas
 

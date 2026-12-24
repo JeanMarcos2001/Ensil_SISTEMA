@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Calendar as CalendarIcon, List, User, ChevronLeft, ChevronRight, CalendarDays, Gauge, ChevronDown, ChevronUp, PackageX, UserX } from 'lucide-react';
+import { Plus, Search, Calendar as CalendarIcon, List, User, ChevronLeft, ChevronRight, CalendarDays, Gauge } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { ActionMenu } from '../../components/ui/ActionMenu';
@@ -38,6 +38,7 @@ import { DayAgendaModal, ACTION_LABEL } from './DayAgendaModal';
 import { SessionModal } from './SessionModal';
 import { CapacityModal } from './CapacityModal';
 import { ActivityEnrollModal } from './ActivityEnrollModal';
+import { ScheduleAlertButtons, ScheduleAlertModals, type ScheduleAlertKind } from './ScheduleAlerts';
 import { nativeFieldCls } from './formStyles';
 
 export function Schedule() {
@@ -58,7 +59,8 @@ export function Schedule() {
   const [sessionOf, setSessionOf] = useState<ScheduleItem | null>(null);
   const [capacityOpen, setCapacityOpen] = useState(false);
   const [activities, setActivities] = useState<{ open: boolean; activityId?: string }>({ open: false });
-  const [pendingOpen, setPendingOpen] = useState(true);
+  // Aviso abierto (los tres avisos viven como iconos junto al selector lista/calendario)
+  const [alertOpen, setAlertOpen] = useState<ScheduleAlertKind | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [historyOf, setHistoryOf] = useState<ScheduleItem | null>(null);
 
@@ -208,6 +210,14 @@ export function Schedule() {
               <CalendarIcon size={20} />
             </button>
           </div>
+          {/* Avisos: solo aparece el icono de los que tienen casos; un clic abre su ventana */}
+          <ScheduleAlertButtons
+            verification={unverified.length}
+            verificationUrgent={overdueCount > 0}
+            activities={withoutLead.length}
+            frequency={withoutSession.length}
+            onOpen={setAlertOpen}
+          />
           <Button variant="secondary" onClick={() => setActivities({ open: true })} className="flex-1 sm:flex-none">
             <CalendarDays size={18} className="mr-2" />
             Actividades especiales
@@ -226,78 +236,6 @@ export function Schedule() {
           )}
         </div>
       </div>
-
-      {/* Verificación: los materiales se entregan antes de la primera asesoría */}
-      {unverified.length > 0 && (
-        <div className={`border rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between ${overdueCount > 0 ? 'bg-danger-tint/60 border-danger-text/20' : 'bg-warning-tint/60 border-warning-text/20'}`}>
-          <div className="flex items-start gap-3">
-            <PackageX size={20} className={overdueCount > 0 ? 'text-danger-text mt-0.5' : 'text-warning-text mt-0.5'} />
-            <div>
-              <p className="text-sm font-semibold text-text-primary">
-                {unverified.length} {unverified.length === 1 ? 'primera asesoría espera' : 'primeras asesorías esperan'} la verificación de materiales
-                {overdueCount > 0 && ` · ${overdueCount} por reprogramar`}
-              </p>
-              <p className="text-xs text-text-secondary mt-0.5">
-                Sin la verificación el alumno no tiene sus materiales: la asesoría no se puede registrar y, si llega su hora, se reprograma sin contar como falta.
-                {' '}Más cercana: {unverified[0].session?.student}, {longDayLabel(unverified[0].session!.date)}.
-              </p>
-            </div>
-          </div>
-          <Button variant="secondary" onClick={() => navigate('/operacion/verificacion')} className="shrink-0">Ir a Verificación</Button>
-        </div>
-      )}
-
-      {/* Actividades especiales sin responsable (sin él no se registra la asistencia) */}
-      {withoutLead.length > 0 && (
-        <div className="bg-warning-tint/60 border border-warning-text/20 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-          <div className="flex items-start gap-3">
-            <UserX size={20} className="text-warning-text mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-text-primary">
-                {withoutLead.length} {withoutLead.length === 1 ? 'actividad especial sin responsable' : 'actividades especiales sin responsable'} en los próximos días
-              </p>
-              <p className="text-xs text-text-secondary mt-0.5">
-                Más cercana: «{withoutLead[0].name}» ({withoutLead[0].sede}), {longDayLabel(withoutLead[0].date)}. Sin responsable no se puede registrar la asistencia.
-              </p>
-            </div>
-          </div>
-          {can(PERM.psiActivityLead) && <Button variant="secondary" onClick={() => setActivities({ open: true, activityId: withoutLead[0].id })} className="shrink-0">Asignar responsable</Button>}
-        </div>
-      )}
-
-      {/* Frecuencia: al menos una asesoría por semana */}
-      {withoutSession.length > 0 && (
-        <div className="bg-warning-tint/60 border border-warning-text/20 rounded-xl">
-          <button
-            type="button"
-            onClick={() => setPendingOpen(o => !o)}
-            className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left"
-          >
-            <span className="text-sm font-semibold text-text-primary">
-              Sin asesoría esta semana ({longDayLabel(week[0])} al {longDayLabel(week[5])}): {withoutSession.length} {withoutSession.length === 1 ? 'alumno' : 'alumnos'}
-            </span>
-            {pendingOpen ? <ChevronUp size={18} className="text-text-secondary" /> : <ChevronDown size={18} className="text-text-secondary" />}
-          </button>
-          {pendingOpen && (
-            <div className="px-4 pb-4 flex flex-wrap gap-2">
-              {withoutSession.slice(0, 12).map(({ student, branchId }) => (
-                <span key={student.id} className="inline-flex items-center gap-2 bg-surface border border-border-soft rounded-xl pl-3 pr-1.5 py-1 text-sm">
-                  <span className="text-text-primary font-medium">{student.name}</span>
-                  <span className="text-xs text-text-muted">{studentProgramLabel(student, enrollments)}{!branchFilter ? ` · ${branchName(branchId)}` : ''}</span>
-                  <button
-                    type="button"
-                    onClick={() => openForm(null, nextOpenDay(today), student.id)}
-                    className="text-xs font-medium text-primary-accent hover:bg-active-tint rounded-lg px-2 py-1"
-                  >
-                    Reservar
-                  </button>
-                </span>
-              ))}
-              {withoutSession.length > 12 && <span className="text-xs text-text-muted self-center">y {withoutSession.length - 12} más</span>}
-            </div>
-          )}
-        </div>
-      )}
 
       <div className="bg-surface border border-border-soft rounded-xl overflow-hidden flex flex-col">
         <div className="p-4 border-b border-border-soft flex flex-col lg:flex-row gap-3 justify-between items-center bg-surface-muted/30">
@@ -514,6 +452,26 @@ export function Schedule() {
       </ReasonDialog>
 
       <ScheduleHistoryModal schedule={historyOf} onClose={() => setHistoryOf(null)} />
+
+      {/* Los avisos de la programación: verificación pendiente, actividades sin responsable y alumnos sin asesoría esta semana */}
+      <ScheduleAlertModals
+        kind={alertOpen}
+        onClose={() => setAlertOpen(null)}
+        branchName={branchName}
+        showBranch={!branchFilter}
+        unverified={unverified}
+        overdueCount={overdueCount}
+        onGoVerification={() => { setAlertOpen(null); navigate('/operacion/verificacion'); }}
+        withoutLead={withoutLead}
+        canAssign={can(PERM.psiActivityLead)}
+        onAssign={(id) => { setAlertOpen(null); setActivities({ open: true, activityId: id }); }}
+        withoutSession={withoutSession}
+        weekFrom={week[0]}
+        weekTo={week[5]}
+        programLabel={(s) => studentProgramLabel(s, enrollments)}
+        canReserve={canCreate}
+        onReserve={(studentId) => { setAlertOpen(null); openForm(null, nextOpenDay(today), studentId); }}
+      />
 
       <ConfirmDialog
         isOpen={!!notice}

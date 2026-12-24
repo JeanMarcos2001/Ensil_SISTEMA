@@ -1,5 +1,7 @@
 # Flujo General de Organización
 
+> **Diagrama de diseño inicial.** Hoy la pantalla no ofrece «Duplicar rol» ni «excepciones por usuario», y «Registrar auditoría» todavía no es un registro de cambios. Ver `PLAN_ROLES_Y_MODELO_DE_DATOS.md`.
+
 **Objetivo:** Visualizar la arquitectura global del módulo de Organización y las rutas de acción principales para Empresas, Filiales, Usuarios, Roles y Permisos.
 
 ## Diagrama de Flujo General

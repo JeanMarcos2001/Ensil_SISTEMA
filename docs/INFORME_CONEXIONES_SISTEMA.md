@@ -1,5 +1,7 @@
 # Informe: qué quedó funcional y qué sigue sin conectar en el sistema (2026-10-23)
 
+> **Documento histórico** (2026-10-23, cuando el sistema vivía en memoria). El estado actual está en `INFORME_ESTADO_DEL_PROYECTO.md`.
+
 Documento hecho **después** de dar función a las acciones con menú que estaban vacías. Se basa en lo que se revisó en el código y en lo que se probó en el navegador; cada hallazgo dice dónde está para poder comprobarlo.
 
 Leyenda: 🔴 bloquea un flujo real · 🟠 incompleto o desconectado · 🟡 mejora o deuda · ✅ resuelto ahora

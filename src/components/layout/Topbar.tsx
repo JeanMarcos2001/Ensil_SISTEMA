@@ -6,13 +6,12 @@ import { UserMenu } from './UserMenu';
 import { viewOptions } from '../../utils/session';
 
 interface TopbarProps {
-  title: string;
   breadcrumb: string[];
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
 }
 
-export function Topbar({ title, breadcrumb, isSidebarOpen, onToggleSidebar }: TopbarProps) {
+export function Topbar({ breadcrumb, isSidebarOpen, onToggleSidebar }: TopbarProps) {
   const { stockLocations, currentBranchId, selectBranch, sessionScope, can } = useData();
   // La sede que se ve sale de la cuenta: quien alcanza una sola no elige; quien alcanza varias elige solo entre las suyas
   const options = viewOptions(sessionScope, stockLocations);
@@ -34,17 +33,23 @@ export function Topbar({ title, breadcrumb, isSidebarOpen, onToggleSidebar }: To
           </button>
         </div>
         
-        <div className="hidden md:flex flex-col justify-center pl-4">
-          <div className="flex items-center gap-1.5 text-xs text-text-muted mb-0.5">
-            {breadcrumb.map((item, idx) => (
+        {/* Solo el indicador de ruta: el título de cada pantalla ya está en su propio contenido */}
+        <nav aria-label="Ruta" className="hidden md:flex items-center gap-1.5 text-xs text-text-muted pl-4">
+          {breadcrumb.map((item, idx) => {
+            const isLast = idx === breadcrumb.length - 1;
+            return (
               <React.Fragment key={idx}>
-                <span className="hover:text-text-primary cursor-pointer transition-colors">{item}</span>
-                {idx < breadcrumb.length - 1 && <ChevronRight size={12} />}
+                <span
+                  className={`transition-colors ${isLast ? 'font-semibold text-text-primary' : 'hover:text-text-primary cursor-pointer'}`}
+                  aria-current={isLast ? 'page' : undefined}
+                >
+                  {item}
+                </span>
+                {!isLast && <ChevronRight size={12} />}
               </React.Fragment>
-            ))}
-          </div>
-          <h1 className="text-lg font-semibold text-text-primary leading-tight">{title}</h1>
-        </div>
+            );
+          })}
+        </nav>
       </div>
 
       <div className="flex items-center gap-4">

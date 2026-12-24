@@ -1,5 +1,7 @@
 # Plan: roles, constructor de roles y modelo de datos (actualizado 2026-10-31)
 
+> **Estado al 2026-12-14:** los pasos 1 a 10 están hechos; del paso 10 queda partir `DataContext`. Los «pendiente de activar» y «siguen con datos de ejemplo» de las notas antiguas ya se resolvieron. Estado actual: `INFORME_ESTADO_DEL_PROYECTO.md`.
+
 Objetivo: que **cada función del sistema esté declarada una sola vez, con sus conexiones**, y que la Administración general arme
 roles y usuarios marcando funciones, con la certeza de que el sistema sabe qué necesita cada una. Después, el modelo de datos
 definitivo y las sesiones.
@@ -17,7 +19,7 @@ definitivo y las sesiones.
 - **Administrador de sede:** matrícula, ventas, caja, cobranza, verificación y entrega de materiales, recepción de envíos y **programación de asesorías y cronogramas** (el alumno fija su horario en secretaría).
 - **Psicopedagogía:** seguimiento del alumno, **asistencia** y avance en clase. No ve dinero.
 - **Almacén:** catálogo, stock, envíos, transferencias, kardex y ajustes. Al despachar, la sede destino recibe un **aviso** y lo recibe su administrador.
-- **Cuentas por persona** con cambio rápido de usuario por PIN (no una cuenta compartida por sede): conserva la velocidad y la trazabilidad de la caja. Límite de cuentas por sede configurable en el rol.
+- **Cuentas por persona** con cambio rápido de usuario por PIN (no una cuenta compartida por sede): conserva la velocidad y la trazabilidad de la caja. Límite de cuentas por sede configurable en el rol. *(El PIN se retiró el 2026-11-05 hasta poder verificarlo en el servidor.)*
 - Las asesorías y la asistencia se reparten por **permiso**, no por menú: la pantalla «Programación» la comparten el administrador (agendar, reprogramar) y Psicopedagogía (marcar asistencia, registrar sesión).
 
 ## 2. Los 6 roles de partida (decidido) — son plantillas, no código
@@ -117,7 +119,7 @@ Los avisos se dirigen por **función y sede**, no por nombre de rol; un usuario 
 | 7 | **Usuario activo con cambio rápido por PIN**; menú y Dashboard por rol; reemplaza al selector de sede | Cada persona trabaja con su cuenta (PIN de 4 a 6 números, bloqueo a los 5 fallos), ve el menú y el Dashboard de su rol y la sede que alcanza (2026-11-03, ver `REGLAS_DE_NEGOCIO.md` §20). **Falta el filtro por sede en las pantallas que hoy muestran todas** | ✅ 2026-11-03 |
 | 8 | **Pruebas por rol**: script que recorre cada plantilla + prueba en el navegador | Evidencia de qué ve y qué puede cada rol: `check-role-matrix.ts` + `docs/PRUEBAS_POR_ROL.md` (generado). Encontró y corrigió una fuga de dinero en Titulares; los tres puntos por confirmar se resolvieron el 2026-11-03 (ver `REGLAS_DE_NEGOCIO.md` §21 y §23) | ✅ 2026-11-03 |
 | 9 | **Reglas pendientes** (Planilla → Caja, contratos, vacaciones → agenda), en paralelo desde el paso 4 | **Planilla → Caja descartada** (el sistema no registra pagos al personal); **renovación de contratos** y **vacaciones y ceses frente a la agenda** hechas (2026-11-03, ver `REGLAS_DE_NEGOCIO.md` §22) | ✅ 2026-11-03 |
-| 10 | **Esquema de base de datos** (Supabase), partir `DataContext`, sesiones reales y seguridad en servidor | Datos persistentes y permisos exigidos por el servidor. **Aquí va el filtro por sede** de cada pantalla: lo aplica la base con `sede_id` y reglas por sede, no cada pantalla (decidido el 2026-11-03: no se construye sobre datos de ejemplo) | |
+| 10 | **Esquema de base de datos** (Supabase), partir `DataContext`, sesiones reales y seguridad en servidor | Datos persistentes y permisos exigidos por el servidor. **Aquí va el filtro por sede** de cada pantalla: lo aplica la base con `sede_id` y reglas por sede, no cada pantalla (decidido el 2026-11-03: no se construye sobre datos de ejemplo) | ✅ salvo partir `DataContext` |
 
 Los pasos 2 y 3 son la base: sin ellos el constructor trabajaría con datos inventados. Los pasos 1 a 8 no cambian ninguna regla de negocio.
 

@@ -2,7 +2,7 @@
 
 Documento de trabajo del **2026-11-10**. Es el bloque más grande y delicado: aquí está el dinero. Se construye por fases y **no se sube a `main` hasta que todas estén hechas y verificadas** (una matrícula guardada sin sus pagos dejaría saldos huérfanos).
 
-**Estado (2026-11-10): las 5 fases están hechas y verificadas** (`tsc`, `vite build`, las 38 comprobaciones y la prueba contra una copia de la base). **La migración 0015 y la carga de partida ya están aplicadas en la base real** (2026-11-10). Falta probar el recorrido por rol y subir a `main`.
+**Estado (2026-11-10): las 5 fases están hechas y verificadas** (`tsc`, `vite build`, las 38 comprobaciones y la prueba contra una copia de la base). **La migración 0015 y la carga de partida ya están aplicadas en la base real** (2026-11-10). Subido a `main` el 2026-11-10 (commit 5b043d2). Falta probar el recorrido por rol con cuentas reales.
 
 **Cambios respecto al diseño original** (decididos al construirlo): los pagos llevan `partes` como columna jsonb (no una tabla aparte) y las cuotas llevan `cobros` jsonb (no una tabla `cuota_pagos`); las filas nuevas viajan marcadas con `_nueva` y completas, y los cambios solo con las columnas que cambiaron; el pago guarda la sede donde se cobró (`pagos.sede_id`); la acción dice qué tipo de movimiento de caja puede agregar; el stock de la venta, la reversa de una venta y la entrega de materiales va dentro de la misma llamada.
 

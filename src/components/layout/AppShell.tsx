@@ -175,7 +175,6 @@ export function AppShell() {
   return (
     <div className="flex flex-col h-screen w-full bg-surface overflow-hidden font-sans">
       <Topbar 
-        title={activeItem} 
         breadcrumb={['ENSIL', MODULE_DATA[activeModule]?.title ?? (activeModule.charAt(0).toUpperCase() + activeModule.slice(1)), activeItem]} 
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}

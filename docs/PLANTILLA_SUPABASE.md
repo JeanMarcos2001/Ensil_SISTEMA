@@ -1,5 +1,7 @@
 # Plantilla de datos para conectar el sistema a Supabase (paso 10)
 
+> **Documento histórico** de la conexión con Supabase (noviembre de 2026). Los puntos marcados ⏳ y 🟡 ya se resolvieron; sirve como registro de cada migración. El estado actual está en `INFORME_ESTADO_DEL_PROYECTO.md`.
+
 Rellena lo que esté marcado con ⏳ y pásamelo en el chat (o pega este archivo completo).
 **Nunca** pegues la clave `service_role`, la contraseña de la base ni contraseñas de personas.
 Estado al 2026-11-04.
