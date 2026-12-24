@@ -16,7 +16,7 @@ Leyenda: 🔴 bloquea un flujo real · 🟠 incompleto (existe la pantalla, falt
 
 ## Estado actual (2026-12-14): lo que falta hoy
 
-Todo lo construido hasta la tanda 67 está en la base real y en `main` (commit 33f3963; 37 migraciones; `tsc`, `vite build` y los 59 `check-*` en verde el 2026-12-14). **Informe completo: `INFORME_ESTADO_DEL_PROYECTO.md`.**
+Todo lo construido hasta la tanda 69 está en la base real y en `main` (commit 174d148; 37 migraciones; `tsc`, `vite build` y los 59 `check-*` en verde el 2026-12-14). **Informe completo: `INFORME_ESTADO_DEL_PROYECTO.md`.**
 
 ### A. Probar con cuentas reales
 Solo se puede con la base real y cambia datos: se hace con el visto bueno del usuario. Cuentas reales de prueba: Carla Campos (Administrador de sede, Chiclayo), Levi Gonzales (Almacén central), Julieta Rivas y Luli Ruiz (Psicopedagogía) y el Superusuario.
@@ -480,8 +480,8 @@ Resuelto el 2026-10-30. La lógica completa (qué se guarda, qué se calcula y p
 - **Sexagésima octava tanda (revisión general del proyecto, 2026-12-14):** pedido del usuario; **sin cambios de código**.
   - Se leyeron los documentos de arquitectura, planes y guías y se contrastaron con el código y con la base (consultas de solo lectura). `tsc`, `vite build` y los 59 `check-*` en verde (3 547 casos).
   - Se actualizaron los `.md` desfasados (`CLAUDE.md`, plan de lanzamiento, este documento, planes de lote y de roles, datos reales y de prueba) y se marcaron como históricos los que ya no describen el sistema.
-  - Informe: `INFORME_ESTADO_DEL_PROYECTO.md`. Falta subir estos documentos (el usuario lo pide con «sube»).
+  - Informe: `INFORME_ESTADO_DEL_PROYECTO.md`. ✅ Subido a `main` el 2026-12-23 junto con la tanda 69.
 - **Sexagésima novena tanda (avisos de Programación como iconos y encabezado sin título, 2026-12-23):** pedido del usuario; solo diseño de pantalla, sin migración ni regla nueva (`tsc`, `vite build` y los 59 `check-*` en verde; probado en el navegador con datos de mentira).
   - **Psicopedagogía → Programación:** los tres avisos que ocupaban un bloque grande sobre la tabla y el calendario («N primeras asesorías esperan la verificación de materiales», «N actividades especiales sin responsable» y «N alumnos sin asesoría esta semana») ahora son **tres iconos con su contador**, junto al selector lista/calendario. Solo aparece el icono del aviso que tiene casos (sin ninguno no se dibuja nada); el de verificación se pone rojo si alguna primera asesoría ya debe reprogramarse. Un clic abre la ventana de ese aviso con **todos** los casos (antes «Sin asesoría esta semana» mostraba 12 y «y N más»): verificación → lista y «Ir a Verificación»; actividades → lista con «Asignar responsable» por actividad (antes solo la más cercana); alumnos → lista con buscador (sin tildes) y «Reservar» por alumno. «Asignar responsable» y «Reservar» solo se ofrecen a quien tiene la función. Código: `pages/psychopedagogy/ScheduleAlerts.tsx` (nuevo) y `Schedule.tsx`.
   - **Encabezado:** se quitó el título que iba debajo del indicador de ruta (cada pantalla ya trae el suyo); queda solo la ruta, con la última parte en negrita. `Topbar` ya no recibe `title`.
-  - ☐ Pendiente de subir: el usuario lo pide con «sube».
+  - ✅ Subido a `main` el 2026-12-23 (commit 174d148).
